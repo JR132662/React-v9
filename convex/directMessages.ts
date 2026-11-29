@@ -2,6 +2,9 @@ import { v } from "convex/values";
 import { paginationOptsValidator } from "convex/server";
 import { mutation, query } from "./_generated/server";
 import { auth } from "./auth";
+import { makeUserLoader } from "./lib/userLoader";
+
+const CONVERSATION_LIMIT = 200;
 
 type Reaction = { emoji: string; userId: any };
 
@@ -130,46 +133,6 @@ const requireConversationParticipant = async (ctx: any, conversationId: any) => 
   return { userId, conversation };
 };
 
-export const listByConversation = query({
-  args: { conversationId: v.id("directConversations") },
-  handler: async (ctx, args) => {
-    const { userId, conversation } = await requireConversationParticipant(
-      ctx,
-      args.conversationId
-    );
-
-    const messages = await ctx.db
-      .query("directMessages")
-      .withIndex("by_conversation_id", (q: any) =>
-        q.eq("conversationId", args.conversationId)
-      )
-      .order("asc")
-      .collect();
-
-    const results = [];
-    for (const message of messages) {
-      const user = await ctx.db.get(message.userId);
-      const imageUrl = message.imageId
-        ? await ctx.storage.getUrl(message.imageId)
-        : null;
-
-      const rawReactions = (message.reactions ?? []) as Reaction[];
-
-      results.push({
-        ...message,
-        imageUrl,
-        reactionSummary: summarizeReactions(rawReactions, userId),
-        user: user
-          ? { _id: user._id, name: user.name ?? null, image: user.image ?? null }
-          : { _id: message.userId, name: null, image: null },
-        workspaceId: conversation.workspaceId,
-      });
-    }
-
-    return results;
-  },
-});
-
 export const listByConversationPaginated = query({
   args: {
     conversationId: v.id("directConversations"),
@@ -189,9 +152,10 @@ export const listByConversationPaginated = query({
       .order("desc")
       .paginate(args.paginationOpts);
 
+    const users = makeUserLoader(ctx);
     const results = [];
     for (const message of page.page) {
-      const user = await ctx.db.get(message.userId);
+      const user = await users.summary(message.userId);
       const imageUrl = message.imageId
         ? await ctx.storage.getUrl(message.imageId)
         : null;
@@ -202,9 +166,7 @@ export const listByConversationPaginated = query({
         ...message,
         imageUrl,
         reactionSummary: summarizeReactions(rawReactions, userId),
-        user: user
-          ? { _id: user._id, name: user.name ?? null, image: user.image ?? null }
-          : { _id: message.userId, name: null, image: null },
+        user,
         workspaceId: conversation.workspaceId,
       });
     }
@@ -229,13 +191,13 @@ export const listConversations = query({
         .withIndex("by_workspace_user_a", (q: any) =>
           q.eq("workspaceId", args.workspaceId).eq("userIdA", userId)
         )
-        .collect(),
+        .take(CONVERSATION_LIMIT),
       ctx.db
         .query("directConversations")
         .withIndex("by_workspace_user_b", (q: any) =>
           q.eq("workspaceId", args.workspaceId).eq("userIdB", userId)
         )
-        .collect(),
+        .take(CONVERSATION_LIMIT),
     ]);
 
     const conversations = [...asA, ...asB];

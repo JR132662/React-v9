@@ -137,40 +137,7 @@ const requireMessageOwnerOrAdmin = async (ctx: any, messageId: any) => {
 /** How many of the user's recent messages we scan to find their threads. */
 const THREAD_SCAN_LIMIT = 200;
 const THREAD_RESULT_LIMIT = 50;
-
-export const listByChannel = query({
-  args: { channelId: v.id("channels") },
-  handler: async (ctx, args) => {
-    const { userId, channel } = await requireChannelMember(ctx, args.channelId);
-
-    const messages = await ctx.db
-      .query("messages")
-      .withIndex("by_channel_parent_createdAt", (q: any) =>
-        q.eq("channelId", args.channelId).eq("parentMessageId", undefined)
-      )
-      .order("asc")
-      .collect();
-
-    const results = [];
-    for (const message of messages) {
-      const user = await ctx.db.get(message.userId);
-      const imageUrl = message.imageId ? await ctx.storage.getUrl(message.imageId) : null;
-      const rawReactions = (message.reactions ?? []) as Reaction[];
-
-      results.push({
-        ...message,
-        imageUrl,
-        reactionSummary: summarizeReactions(rawReactions, userId),
-        user: user
-          ? { _id: user._id, name: user.name ?? null, image: user.image ?? null }
-          : { _id: message.userId, name: null, image: null },
-        channelName: channel.name,
-      });
-    }
-
-    return results;
-  },
-});
+const REPLIES_LIMIT = 500;
 
 export const listByChannelPaginated = query({
   args: {
@@ -188,9 +155,10 @@ export const listByChannelPaginated = query({
       .order("desc")
       .paginate(args.paginationOpts);
 
+    const users = makeUserLoader(ctx);
     const results = [];
     for (const message of page.page) {
-      const user = await ctx.db.get(message.userId);
+      const user = await users.summary(message.userId);
       const imageUrl = message.imageId
         ? await ctx.storage.getUrl(message.imageId)
         : null;
@@ -200,9 +168,7 @@ export const listByChannelPaginated = query({
         ...message,
         imageUrl,
         reactionSummary: summarizeReactions(rawReactions, userId),
-        user: user
-          ? { _id: user._id, name: user.name ?? null, image: user.image ?? null }
-          : { _id: message.userId, name: null, image: null },
+        user,
         channelName: channel.name,
       });
     }
@@ -358,11 +324,12 @@ export const listReplies = query({
         q.eq("parentMessageId", args.parentMessageId)
       )
       .order("asc")
-      .collect();
+      .take(REPLIES_LIMIT);
 
+    const users = makeUserLoader(ctx);
     const results: any[] = [];
     for (const message of replies) {
-      const user = await ctx.db.get(message.userId);
+      const user = await users.summary(message.userId);
       const imageUrl = message.imageId ? await ctx.storage.getUrl(message.imageId) : null;
       const rawReactions = (message.reactions ?? []) as Reaction[];
 
@@ -370,9 +337,7 @@ export const listReplies = query({
         ...message,
         imageUrl,
         reactionSummary: summarizeReactions(rawReactions, userId),
-        user: user
-          ? { _id: user._id, name: user.name ?? null, image: user.image ?? null }
-          : { _id: message.userId, name: null, image: null },
+        user,
         channelName: channel.name,
       });
     }
