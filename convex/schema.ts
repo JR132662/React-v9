@@ -144,17 +144,46 @@ const schema = defineSchema({
     updatedAt: v.number(),
   }).index("by_workspace_user", ["workspaceId", "userId"]),
 
-  events: defineTable({
-    workspaceId: v.string(),
-    title: v.string(),
-    description: v.optional(v.string()),
-    startTime: v.number(), // epoch ms
-    endTime: v.optional(v.number()), // epoch ms
-    location: v.optional(v.string()),
-    virtualLink: v.optional(v.string()),
-    createdBy: v.optional(v.string()),
-    createdAt: v.number(), // epoch ms
-  }).index("by_workspace_start", ["workspaceId", "startTime"]),
+  cohorts: defineTable({
+    workspaceId: v.id("workspaces"),
+    name: v.string(),
+    startDate: v.number(),
+    endDate: v.number(),
+    capacity: v.number(),
+    status: v.union(v.literal("scheduled"), v.literal("in_progress"), v.literal("completed"), v.literal("cancelled")),
+    createdBy: v.id("users"),
+    createdAt: v.number(),
+  }).index("by_workspace_start", ["workspaceId", "startDate"]),
+
+  sessions: defineTable({
+    workspaceId: v.id("workspaces"),
+    cohortId: v.id("cohorts"),
+    kind: v.union(v.literal("lecture"), v.literal("exam")),
+    startsAt: v.number(),
+    endsAt: v.number(),
+    moduleNumbers: v.array(v.number()),
+    instructorUserId: v.id("users"),
+    status: v.union(v.literal("scheduled"), v.literal("cancelled")),
+    createdBy: v.id("users"),
+    createdAt: v.number(),
+  })
+    .index("by_cohort_start", ["cohortId", "startsAt"])
+    .index("by_workspace_start", ["workspaceId", "startsAt"])
+    .index("by_instructor_start", ["instructorUserId", "startsAt"]),
+
+  enrollments: defineTable({
+    workspaceId: v.id("workspaces"),
+    cohortId: v.id("cohorts"),
+    userId: v.id("users"),
+    source: v.union(v.literal("manual"), v.literal("webhook")),
+    externalOrderId: v.optional(v.string()),
+    status: v.union(v.literal("active"), v.literal("withdrawn")),
+    createdAt: v.number(),
+    createdBy: v.optional(v.id("users")),
+  })
+    .index("by_cohort", ["cohortId"])
+    .index("by_user", ["userId"])
+    .index("by_cohort_user", ["cohortId", "userId"]),
 });
  
 export default schema;

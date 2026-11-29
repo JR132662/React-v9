@@ -10,8 +10,9 @@
 
 import type * as auth from "../auth.js";
 import type * as channels from "../channels.js";
+import type * as cohorts from "../cohorts.js";
 import type * as directMessages from "../directMessages.js";
-import type * as events from "../events.js";
+import type * as enrollments from "../enrollments.js";
 import type * as http from "../http.js";
 import type * as instructors from "../instructors.js";
 import type * as lib_curriculum from "../lib/curriculum.js";
@@ -24,6 +25,7 @@ import type * as migrations from "../migrations.js";
 import type * as notifications from "../notifications.js";
 import type * as school from "../school.js";
 import type * as search from "../search.js";
+import type * as sessions from "../sessions.js";
 import type * as userSettings from "../userSettings.js";
 import type * as users from "../users.js";
 import type * as workspaces from "../workspaces.js";
@@ -37,8 +39,9 @@ import type {
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   channels: typeof channels;
+  cohorts: typeof cohorts;
   directMessages: typeof directMessages;
-  events: typeof events;
+  enrollments: typeof enrollments;
   http: typeof http;
   instructors: typeof instructors;
   "lib/curriculum": typeof lib_curriculum;
@@ -51,6 +54,7 @@ declare const fullApi: ApiFromModules<{
   notifications: typeof notifications;
   school: typeof school;
   search: typeof search;
+  sessions: typeof sessions;
   userSettings: typeof userSettings;
   users: typeof users;
   workspaces: typeof workspaces;
