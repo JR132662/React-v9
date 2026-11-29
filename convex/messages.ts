@@ -211,6 +211,7 @@ export const send = mutation({
       throw new Error("Message cannot be empty");
     }
 
+    const now = Date.now();
     const messageId = await ctx.db.insert("messages", {
       channelId: args.channelId,
       workspaceId: channel.workspaceId,
@@ -218,7 +219,7 @@ export const send = mutation({
       body: body || undefined,
       imageId: args.imageId,
       parentMessageId,
-      createdAt: Date.now(),
+      createdAt: now,
     });
 
     if (parentMessageId) {
@@ -226,7 +227,7 @@ export const send = mutation({
       if (parentDoc) {
         await ctx.db.patch(parentDoc._id, {
           replyCount: (parentDoc.replyCount ?? 0) + 1,
-          lastReplyAt: Date.now(),
+          lastReplyAt: now,
           lastReplyId: messageId,
         });
       }
