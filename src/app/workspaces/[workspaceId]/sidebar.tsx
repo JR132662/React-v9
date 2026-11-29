@@ -1,6 +1,6 @@
 "use client";
 import { UserButton } from "@/features/auth/components/user-button";
-import { Bell, Home, MessagesSquare, MoreHorizontal, CalendarDays } from "lucide-react";
+import { Bell, CalendarDays, Home, MessagesSquare, MoreHorizontal, ShieldCheck } from "lucide-react";
 import WorkspaceSwitcher from "./workspace-switcher";
 import SideBarButton from "./sidebar-button";
 import { usePathname } from "next/navigation";
@@ -13,6 +13,7 @@ const Sidebar = () => {
   const workspaceId = useWorkspaceId();
 
   const unreadAlerts = useQuery(api.notifications.countUnreadByWorkspace, { workspaceId });
+  const me = useQuery(api.members.current, { workspaceId });
 
   const base = `/workspaces/${workspaceId}`;
 
@@ -21,6 +22,13 @@ const Sidebar = () => {
       <WorkspaceSwitcher />
 
       <SideBarButton icon={Home} label="home" href={base} isActive={pathname === base} />
+
+      <SideBarButton
+        icon={CalendarDays}
+        label="Schedule"
+        href={`${base}/schedule`}
+        isActive={pathname.startsWith(`${base}/schedule`)}
+      />
 
       <SideBarButton
         icon={MessagesSquare}
@@ -37,12 +45,14 @@ const Sidebar = () => {
         badgeCount={unreadAlerts ?? 0}
       />
 
-      <SideBarButton
-        icon={CalendarDays}
-        label="Events"
-        href={`${base}/events`}
-        isActive={pathname.startsWith(`${base}/events`)}
-      />
+      {me?.role === "admin" ? (
+        <SideBarButton
+          icon={ShieldCheck}
+          label="Admin"
+          href={`${base}/admin`}
+          isActive={pathname.startsWith(`${base}/admin`)}
+        />
+      ) : null}
 
       <SideBarButton
         icon={MoreHorizontal}
