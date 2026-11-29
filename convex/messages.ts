@@ -3,6 +3,7 @@ import { paginationOptsValidator } from "convex/server";
 import { mutation, query } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
 import { auth } from "./auth";
+import { makeUserLoader } from "./lib/userLoader";
 
 type Reaction = { emoji: string; userId: any };
 
@@ -133,6 +134,10 @@ const requireMessageOwnerOrAdmin = async (ctx: any, messageId: any) => {
   return { userId, message, channel, member };
 };
 
+/** How many of the user's recent messages we scan to find their threads. */
+const THREAD_SCAN_LIMIT = 200;
+const THREAD_RESULT_LIMIT = 50;
+
 export const listByChannel = query({
   args: { channelId: v.id("channels") },
   handler: async (ctx, args) => {
@@ -249,6 +254,17 @@ export const send = mutation({
       parentMessageId,
       createdAt: Date.now(),
     });
+
+    if (parentMessageId) {
+      const parentDoc = await ctx.db.get(parentMessageId as Id<"messages">);
+      if (parentDoc) {
+        await ctx.db.patch(parentDoc._id, {
+          replyCount: (parentDoc.replyCount ?? 0) + 1,
+          lastReplyAt: Date.now(),
+          lastReplyId: messageId,
+        });
+      }
+    }
 
     // Mention notifications (only if message body contains mention metadata)
     if (body) {
@@ -379,62 +395,35 @@ export const listMyThreadsByWorkspace = query({
       .unique();
     if (!member) throw new Error("Not authorized");
 
-    // Threads you participated in = any reply you wrote.
-    const myMessages = await ctx.db
+    const recent = await ctx.db
       .query("messages")
       .withIndex("by_workspace_user_createdAt", (q: any) =>
         q.eq("workspaceId", args.workspaceId).eq("userId", userId)
       )
       .order("desc")
-      .collect();
+      .take(THREAD_SCAN_LIMIT);
 
     const parentIds = new Set<Id<"messages">>();
-    for (const m of myMessages) {
+    for (const m of recent) {
       if (m.parentMessageId) parentIds.add(m.parentMessageId);
+      else if ((m.replyCount ?? 0) > 0) parentIds.add(m._id);
     }
 
-    // Also include threads where you authored the parent and someone replied.
-    for (const m of myMessages) {
-      if (m.parentMessageId) continue;
-
-      const hasReply = await ctx.db
-        .query("messages")
-        .withIndex("by_parent_message_id", (q: any) => q.eq("parentMessageId", m._id))
-        .take(1);
-      if (hasReply.length > 0) parentIds.add(m._id);
-    }
-
+    const users = makeUserLoader(ctx);
     const results: any[] = [];
     for (const parentId of parentIds) {
       const parent = await ctx.db.get(parentId);
-      if (!parent) continue;
-      if (parent.workspaceId !== args.workspaceId) continue;
-      // Safety: parent should be top-level.
-      if (parent.parentMessageId) continue;
+      if (!parent || parent.workspaceId !== args.workspaceId || parent.parentMessageId) continue;
 
       const channel = await ctx.db.get(parent.channelId);
       if (!channel) continue;
 
-      const parentUser = await ctx.db.get(parent.userId);
       const parentImageUrl = parent.imageId ? await ctx.storage.getUrl(parent.imageId) : null;
-
-      const replies = await ctx.db
-        .query("messages")
-        .withIndex("by_parent_message_id", (q: any) => q.eq("parentMessageId", parent._id))
-        .order("asc")
-        .collect();
-
-      const lastReply = replies[replies.length - 1] ?? null;
+      const lastReply = parent.lastReplyId ? await ctx.db.get(parent.lastReplyId) : null;
       const lastReplyImageUrl = lastReply?.imageId ? await ctx.storage.getUrl(lastReply.imageId) : null;
-      const lastReplyUser = lastReply ? await ctx.db.get(lastReply.userId) : null;
 
-      const rawParentBody = (parent.body ?? "").trim();
-      const parentText = rawParentBody ? stripHtmlToText(rawParentBody) : "";
-      const parentPreview = parentText || (parentImageUrl ? "Sent an image" : "");
-
-      const rawLastBody = (lastReply?.body ?? "").trim();
-      const lastText = rawLastBody ? stripHtmlToText(rawLastBody) : "";
-      const lastPreview = lastText || (lastReplyImageUrl ? "Sent an image" : "");
+      const parentText = parent.body ? stripHtmlToText(parent.body) : "";
+      const lastText = lastReply?.body ? stripHtmlToText(lastReply.body) : "";
 
       results.push({
         parentMessageId: parent._id,
@@ -443,30 +432,26 @@ export const listMyThreadsByWorkspace = query({
         parent: {
           _id: parent._id,
           createdAt: parent.createdAt,
-          preview: parentPreview,
+          preview: parentText || (parentImageUrl ? "Sent an image" : ""),
           imageUrl: parentImageUrl,
-          user: parentUser
-            ? { _id: parentUser._id, name: parentUser.name ?? null, image: parentUser.image ?? null }
-            : { _id: parent.userId, name: null, image: null },
+          user: await users.summary(parent.userId),
         },
-        replyCount: replies.length,
-        lastReplyAt: lastReply?.createdAt ?? parent.createdAt,
+        replyCount: parent.replyCount ?? 0,
+        lastReplyAt: parent.lastReplyAt ?? parent.createdAt,
         lastReply: lastReply
           ? {
               _id: lastReply._id,
               createdAt: lastReply.createdAt,
-              preview: lastPreview,
+              preview: lastText || (lastReplyImageUrl ? "Sent an image" : ""),
               imageUrl: lastReplyImageUrl,
-              user: lastReplyUser
-                ? { _id: lastReplyUser._id, name: lastReplyUser.name ?? null, image: lastReplyUser.image ?? null }
-                : { _id: lastReply.userId, name: null, image: null },
+              user: await users.summary(lastReply.userId),
             }
           : null,
       });
     }
 
     results.sort((a, b) => (b.lastReplyAt ?? 0) - (a.lastReplyAt ?? 0));
-    return results;
+    return results.slice(0, THREAD_RESULT_LIMIT);
   },
 });
 
@@ -509,6 +494,23 @@ export const remove = mutation({
   handler: async (ctx, args) => {
     const { message } = await requireMessageOwnerOrAdmin(ctx, args.messageId);
     await ctx.db.delete(message._id);
+
+    if (message.parentMessageId) {
+      const parent = await ctx.db.get(message.parentMessageId as Id<"messages">);
+      if (parent) {
+        const [latest] = await ctx.db
+          .query("messages")
+          .withIndex("by_parent_message_id", (q: any) => q.eq("parentMessageId", parent._id))
+          .order("desc")
+          .take(1);
+        await ctx.db.patch(parent._id, {
+          replyCount: Math.max(0, (parent.replyCount ?? 1) - 1),
+          lastReplyAt: latest?.createdAt,
+          lastReplyId: latest?._id,
+        });
+      }
+    }
+
     return { success: true };
   },
 });

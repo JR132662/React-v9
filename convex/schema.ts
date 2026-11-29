@@ -42,6 +42,10 @@ const schema = defineSchema({
     body: v.optional(v.string()),
     imageId: v.optional(v.id("_storage")),
     parentMessageId: v.optional(v.id("messages")),
+    // Thread counters, kept on top-level messages only (maintained by messages.send/remove)
+    replyCount: v.optional(v.number()),
+    lastReplyAt: v.optional(v.number()),
+    lastReplyId: v.optional(v.id("messages")),
     reactions: v.optional(
       v.array(
         v.object({
