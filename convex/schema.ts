@@ -112,6 +112,38 @@ const schema = defineSchema({
     .index("by_user_workspace_createdAt", ["userId", "workspaceId", "createdAt"])
     .index("by_user_workspace_readAt", ["userId", "workspaceId", "readAt"]),
 
+  schoolSettings: defineTable({
+    workspaceId: v.id("workspaces"),
+    dsLicenseNumber: v.optional(v.string()),
+    dsLicenseExpiresAt: v.optional(v.number()),
+    facilityAddress: v.optional(
+      v.object({
+        line1: v.string(),
+        line2: v.optional(v.string()),
+        city: v.string(),
+        state: v.literal("FL"),
+        zip: v.string(),
+      })
+    ),
+    timezone: v.union(v.literal("America/New_York"), v.literal("America/Chicago")),
+    locationMode: v.union(v.literal("any_florida"), v.literal("licensed_address")),
+    retakeMaxAttempts: v.number(),
+    retakeWaitHours: v.number(),
+    updatedAt: v.number(),
+    updatedBy: v.id("users"),
+  }).index("by_workspace", ["workspaceId"]),
+
+  instructorProfiles: defineTable({
+    workspaceId: v.id("workspaces"),
+    userId: v.id("users"),
+    diLicenseNumber: v.string(),
+    diLicenseExpiresAt: v.number(),
+    divisionNotifiedAt: v.optional(v.number()),
+    licenseCopyId: v.optional(v.id("_storage")),
+    qualifications: v.optional(v.string()),
+    updatedAt: v.number(),
+  }).index("by_workspace_user", ["workspaceId", "userId"]),
+
   events: defineTable({
     workspaceId: v.string(),
     title: v.string(),
