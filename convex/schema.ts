@@ -107,13 +107,6 @@ const schema = defineSchema({
     .index("by_user_workspace_createdAt", ["userId", "workspaceId", "createdAt"])
     .index("by_user_workspace_readAt", ["userId", "workspaceId", "readAt"]),
 
-  voiceChannels: defineTable({
-    workspaceId: v.id("workspaces"),
-    name: v.string(),
-    createdBy: v.id("users"),
-    createdAt: v.number(),
-  }).index("by_workspace_id", ["workspaceId"]),
-
   events: defineTable({
     workspaceId: v.string(),
     title: v.string(),

@@ -19,7 +19,6 @@ import type * as notifications from "../notifications.js";
 import type * as search from "../search.js";
 import type * as userSettings from "../userSettings.js";
 import type * as users from "../users.js";
-import type * as voiceChannels from "../voiceChannels.js";
 import type * as workspaces from "../workspaces.js";
 
 import type {
@@ -40,7 +39,6 @@ declare const fullApi: ApiFromModules<{
   search: typeof search;
   userSettings: typeof userSettings;
   users: typeof users;
-  voiceChannels: typeof voiceChannels;
   workspaces: typeof workspaces;
 }>;
 
