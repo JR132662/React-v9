@@ -139,8 +139,17 @@ const schema = defineSchema({
     createdAt: v.number(),
   }).index("by_workspace_id", ["workspaceId"]),
 
-  
-
+  events: defineTable({
+    workspaceId: v.string(),
+    title: v.string(),
+    description: v.optional(v.string()),
+    startTime: v.number(), // epoch ms
+    endTime: v.optional(v.number()), // epoch ms
+    location: v.optional(v.string()),
+    virtualLink: v.optional(v.string()),
+    createdBy: v.optional(v.string()),
+    createdAt: v.number(), // epoch ms
+  }).index("by_workspace_start", ["workspaceId", "startTime"]),
 });
  
 export default schema;

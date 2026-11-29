@@ -27,6 +27,7 @@ import {
   type TrackReference,
   type TrackReferenceOrPlaceholder,
 } from "@livekit/components-core";
+import { useAutoTranslate } from "@/hooks/use-auto-translate";
 
 export default function VoiceChannelPage() {
   const workspaceId = useWorkspaceId();
@@ -42,6 +43,11 @@ export default function VoiceChannelPage() {
   const voiceChannel = useQuery(api.voiceChannels.getById, {
     id: voiceChannelId,
   });
+
+  const translatedVoiceChannelName = useAutoTranslate(String(voiceChannel?.name ?? ""));
+  const translatedConnected = useAutoTranslate("Connected");
+  const translatedDisconnected = useAutoTranslate("Disconnected");
+  const translatedDescription = useAutoTranslate("Talk with people in this voice channel.");
 
   const [token, setToken] = React.useState<string | null>(null);
   const [tokenError, setTokenError] = React.useState<string | null>(null);
@@ -207,22 +213,22 @@ export default function VoiceChannelPage() {
               }
               aria-label={
                 connectionState === ConnectionState.Connected
-                  ? "Connected"
-                  : "Disconnected"
+                  ? translatedConnected
+                  : translatedDisconnected
               }
               title={
                 connectionState === ConnectionState.Connected
-                  ? "Connected"
-                  : "Disconnected"
+                  ? translatedConnected
+                  : translatedDisconnected
               }
             />
             <span className="text-muted-foreground">
               <PhoneCall className="size-5 align-middle" />
             </span>
-            <h1 className="min-w-0 truncate font-semibold text-3xl">{voiceChannel.name}</h1>
+            <h1 className="min-w-0 truncate font-semibold text-3xl">{translatedVoiceChannelName}</h1>
           </div>
         </div>
-        <p className="mt-0.5 text-xs text-muted-foreground">Talk with people in this voice channel.</p>
+        <p className="mt-0.5 text-xs text-muted-foreground">{translatedDescription}</p>
       </div>
 
       <div className="flex flex-1 flex-col px-4 py-3">

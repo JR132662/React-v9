@@ -4,6 +4,7 @@ import { Hint } from "@/components/hint";
 import { Plus } from "lucide-react";
 import { useToggle } from "react-use"
 import { cn } from "@/lib/utils";
+import { useAutoTranslate } from "@/hooks/use-auto-translate";
 
 interface WorkSpaceSectionProps {
   children: React.ReactNode;
@@ -14,6 +15,8 @@ interface WorkSpaceSectionProps {
 
 export const WorkSpaceSection = ({ children, label, hint, onNew }: WorkSpaceSectionProps) => {
   const [on, toggle] = useToggle(true);
+  const translatedLabel = useAutoTranslate(String(label ?? ""));
+  const translatedHint = useAutoTranslate(String(hint ?? ""));
   return (
     <div className="flex flex-col mt-3 px-2">
       <div className="flex items-center px-3 group gap-1">
@@ -31,11 +34,11 @@ export const WorkSpaceSection = ({ children, label, hint, onNew }: WorkSpaceSect
           size="sm"
           className="px-1.5 text-sm text-sidebar-foreground/80 h-7 justify-start overflow-hidden flex-1 cursor-pointer"
         >
-          <span className="truncate">{label}</span>
+          <span className="truncate">{translatedLabel}</span>
         </Button>
 
         {onNew && (
-          <Hint label={hint} side="top" align="center">
+          <Hint label={translatedHint} side="top" align="center">
             <Button
               variant="transparent"
               size="sm"

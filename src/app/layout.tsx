@@ -7,6 +7,7 @@ import { Modals } from "@/components/modals";
 import { Toaster } from "@/components/ui/sonner";
 import { Hint } from "@/components/hint";
 import { JotaiProvider } from "@/components/jotai-provider";
+import { I18nProvider } from "@/components/i18n-provider";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -53,9 +54,11 @@ export default function RootLayout({
         >
           <ConvexClientProvider>
             <JotaiProvider>
-              <Toaster />
-              <Modals />
-              {children}
+              <I18nProvider>
+                <Toaster />
+                <Modals />
+                {children}
+              </I18nProvider>
             </JotaiProvider>
           </ConvexClientProvider>
         </body>

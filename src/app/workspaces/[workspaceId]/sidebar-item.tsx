@@ -3,6 +3,7 @@
 import type * as React from "react";
 import Link from "next/link";
 import { useWorkspaceId } from "@/hooks/use-workspace-id";
+import { useAutoTranslate } from "@/hooks/use-auto-translate";
 
 type SideBarItemProps = {
   label: string;
@@ -24,6 +25,7 @@ export default function SideBarItem({
   actions,
 }: SideBarItemProps) {
   const workspaceId = useWorkspaceId();
+  const translatedLabel = useAutoTranslate(String(label ?? ""));
 
   // Back-compat: when rendering channel items, the sidebar historically omitted `href`
   // and relied on a default `/workspaces/:id/channel/:channelId` link.
@@ -40,7 +42,7 @@ export default function SideBarItem({
     <div className="flex items-center justify-between gap-2">
       <div className="flex min-w-0 items-center gap-2">
         <Icon className="size-4 shrink-0" />
-        <span className="truncate">{label}</span>
+        <span className="truncate">{translatedLabel}</span>
       </div>
       {actions ? <div className="shrink-0">{actions}</div> : null}
     </div>

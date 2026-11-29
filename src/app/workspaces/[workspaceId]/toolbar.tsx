@@ -17,6 +17,7 @@ import { api } from "../../../../convex/_generated/api";
 import {
     Check,
     Hash,
+    Languages,
     MessageSquare,
     Monitor,
     Moon,
@@ -33,6 +34,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { useTranslation } from "react-i18next";
+import i18n from "@/i18n/init";
+import { DEFAULT_LANGUAGE, isLanguageCode, LANGUAGES, type LanguageCode } from "@/i18n/resources";
 
 type Theme = "dark" | "light";
 
@@ -48,8 +52,15 @@ const applyTheme = (theme: Theme) => {
     window.localStorage.setItem("theme", theme);
 };
 
+const getStoredLanguage = (): LanguageCode => {
+    if (typeof window === "undefined") return DEFAULT_LANGUAGE;
+    const stored = window.localStorage.getItem("language");
+    return isLanguageCode(stored) ? stored : DEFAULT_LANGUAGE;
+};
+
 
 const Toolbar = () => {
+    const { t } = useTranslation();
     const workspaceId = useWorkspaceId();
     const { data } = useGetWorkspace({ id: workspaceId });
     const router = useRouter();
@@ -63,14 +74,26 @@ const Toolbar = () => {
     const inputRef = React.useRef<HTMLInputElement | null>(null);
 
     const [theme, setTheme] = React.useState<Theme>("dark");
+    const [language, setLanguage] = React.useState<LanguageCode>("en");
 
     React.useEffect(() => {
         setTheme(getStoredTheme());
+        const lang = getStoredLanguage();
+        setLanguage(lang);
+        void i18n.changeLanguage(lang);
+        document.documentElement.lang = lang;
     }, []);
 
     const onSelectTheme = React.useCallback((nextTheme: Theme) => {
         setTheme(nextTheme);
         applyTheme(nextTheme);
+    }, []);
+
+    const onSelectLanguage = React.useCallback((nextLanguage: LanguageCode) => {
+        setLanguage(nextLanguage);
+        window.localStorage.setItem("language", nextLanguage);
+        void i18n.changeLanguage(nextLanguage);
+        document.documentElement.lang = nextLanguage;
     }, []);
 
     React.useEffect(() => {
@@ -241,7 +264,7 @@ const Toolbar = () => {
                                 ref={inputRef}
                                 value={query}
                                 onChange={(e) => setQuery(e.target.value)}
-                                placeholder="Search channels, users, curriculum…"
+                                placeholder={t("toolbar.searchPlaceholder")}
                                 className="h-10"
                             />
                         </div>
@@ -249,11 +272,11 @@ const Toolbar = () => {
                         <div className="max-h-80 overflow-y-auto px-2 pb-2">
                             {!normalizedQuery ? (
                                 <div className="px-2 py-6 text-sm text-muted-foreground">
-                                    Start typing to search channels, users, and curriculum.
+                                    {t("toolbar.startTyping")}
                                 </div>
                             ) : results.length === 0 ? (
                                 <div className="px-2 py-6 text-sm text-muted-foreground">
-                                    No results.
+                                    {t("toolbar.noResults")}
                                 </div>
                             ) : (
                                 <div className="space-y-1">
@@ -283,7 +306,31 @@ const Toolbar = () => {
                     </DialogContent>
                 </Dialog>
             </div>
-            <div className="ml-auto flex-1 flex items-center justify-end">
+            <div className="ml-auto flex-1 flex items-center justify-end gap-2">
+                <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                        <Button
+                            size="sm"
+                            variant="transparent"
+                            className="bg-accent/25 hover:bg-accent/40 h-7 px-3 text-sidebar-foreground text-xs items-center"
+                        >
+                            <Languages className="size-4 text-sidebar-foreground mr-2" />
+                            {t("toolbar.translate")}
+                        </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="min-w-56">
+                        {LANGUAGES.map((l) => (
+                            <DropdownMenuItem
+                                key={l.code}
+                                className="cursor-pointer"
+                                onSelect={() => onSelectLanguage(l.code)}
+                            >
+                                {l.label}
+                                {language === l.code ? <Check className="size-4 ml-auto" /> : null}
+                            </DropdownMenuItem>
+                        ))}
+                    </DropdownMenuContent>
+                </DropdownMenu>
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                         <Button
@@ -296,7 +343,7 @@ const Toolbar = () => {
                             ) : (
                                 <Sun className="size-4 text-sidebar-foreground mr-2" />
                             )}
-                            Theme
+                            {t("toolbar.theme")}
                         </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="min-w-40">
@@ -305,7 +352,7 @@ const Toolbar = () => {
                             onSelect={() => onSelectTheme("dark")}
                         >
                             <Moon className="size-4 mr-2" />
-                            Dark
+                            {t("toolbar.dark")}
                             {theme === "dark" ? <Check className="size-4 ml-auto" /> : null}
                         </DropdownMenuItem>
                         <DropdownMenuItem
@@ -313,7 +360,7 @@ const Toolbar = () => {
                             onSelect={() => onSelectTheme("light")}
                         >
                             <Sun className="size-4 mr-2" />
-                            Light
+                            {t("toolbar.light")}
                             {theme === "light" ? <Check className="size-4 ml-auto" /> : null}
                         </DropdownMenuItem>
                         <DropdownMenuItem
@@ -321,7 +368,7 @@ const Toolbar = () => {
                             className="opacity-60"
                         >
                             <Monitor className="size-4 mr-2" />
-                            System
+                            {t("toolbar.system")}
                         </DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>

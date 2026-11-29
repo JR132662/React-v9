@@ -42,6 +42,8 @@ import StarterKit from "@tiptap/starter-kit";
 import Underline from "@tiptap/extension-underline";
 import Link from "@tiptap/extension-link";
 import Placeholder from "@tiptap/extension-placeholder";
+import { TranslatedContent } from "@/components/translated-content";
+import { usePrefetchTranslations } from "@/hooks/use-prefetch-translations";
 
 function formatTime(timestampMs: number) {
   try {
@@ -95,6 +97,24 @@ const DirectMessagePage = () => {
     const list = Array.isArray(messagesDesc) ? messagesDesc : [];
     return [...list].reverse();
   }, [messagesDesc]);
+
+  const translationDepKey = React.useMemo(() => {
+    const ids = messages.slice(-25).map((m: any) => String(m?._id ?? "")).join("|");
+    return `${String(conversationId ?? "")}:${ids}`;
+  }, [conversationId, messages]);
+
+  const translationItems = React.useMemo(
+    () =>
+      messages.slice(-25).flatMap((m: any) => {
+        const body = String(m?.body ?? "");
+        if (!body.trim()) return [];
+        const looksLikeHtml = /<\/?[a-z][\s\S]*>/i.test(body);
+        return [{ text: body, contentType: (looksLikeHtml ? "html" : "text") as "html" | "text" }];
+      }),
+    [messages]
+  );
+
+  usePrefetchTranslations(translationDepKey, translationItems, { limit: 25 });
 
   const readState = useQuery(
     api.directMessages.getReadState,
@@ -619,31 +639,7 @@ const DirectMessagePage = () => {
                       </p>
                     </div>
                   ) : m.body ? (
-                    (() => {
-                      const looksLikeHtml = /<\/?[a-z][\s\S]*>/i.test(m.body);
-                      if (!looksLikeHtml) {
-                        return (
-                          <div className="text-sm text-foreground whitespace-pre-wrap wrap-break-word">
-                            {m.body}
-                          </div>
-                        );
-                      }
-
-                      const safe = DOMPurify.sanitize(m.body, {
-                        USE_PROFILES: { html: true },
-                      });
-
-                      return (
-                        <div
-                          className={cn(
-                            "text-sm text-foreground wrap-break-word",
-                            "**:wrap-break-word [&_a]:text-primary [&_a]:underline",
-                            "[&_p]:m-0 [&_ul]:my-1 [&_ol]:my-1 [&_li]:my-0"
-                          )}
-                          dangerouslySetInnerHTML={{ __html: safe }}
-                        />
-                      );
-                    })()
+                    <TranslatedContent content={m.body} />
                   ) : null}
 
                   {m.imageUrl ? (

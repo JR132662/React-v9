@@ -3,6 +3,7 @@ import { IconType } from "react-icons/lib";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
+import { useAutoTranslate } from "@/hooks/use-auto-translate";
 
 interface SideBarButtonProps {
     icon: LucideIcon | IconType;
@@ -22,6 +23,7 @@ export const SideBarButton = ({
     disabled,
     badgeCount,
  }: SideBarButtonProps) => {
+    const translatedLabel = useAutoTranslate(String(label ?? ""));
     const showBadge = typeof badgeCount === "number" && badgeCount > 0;
     const badgeText = showBadge ? (badgeCount > 99 ? "99+" : String(badgeCount)) : "";
 
@@ -77,7 +79,7 @@ export const SideBarButton = ({
                     disabled ? "opacity-50" : "group-hover:text-sidebar-foreground"
                 )}
             >
-                {label}
+                {translatedLabel}
             </span>
         </div>
     );

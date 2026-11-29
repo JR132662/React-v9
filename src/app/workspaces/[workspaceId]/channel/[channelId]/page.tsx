@@ -51,6 +51,9 @@ import Link from "@tiptap/extension-link";
 import Placeholder from "@tiptap/extension-placeholder";
 import DOMPurify from "dompurify";
 import { UseCurrentMember } from "@/features/members/api/use-current-member";
+import { TranslatedContent } from "@/components/translated-content";
+import { useAutoTranslate } from "@/hooks/use-auto-translate";
+import { usePrefetchTranslations } from "@/hooks/use-prefetch-translations";
 
 const Mention = Node.create({
     name: "mention",
@@ -142,6 +145,24 @@ const ChannelIdPage = () => {
         const list = Array.isArray(messagesDesc) ? messagesDesc : [];
         return [...list].reverse();
     }, [messagesDesc]);
+
+    const translationDepKey = React.useMemo(() => {
+        const ids = messages.slice(-25).map((m: any) => String(m?._id ?? "")).join("|");
+        return `${String(channelId)}:${ids}`;
+    }, [channelId, messages]);
+
+    const translationItems = React.useMemo(
+        () =>
+            messages.slice(-25).flatMap((m: any) => {
+                const body = String(m?.body ?? "");
+                if (!body.trim()) return [];
+                const looksLikeHtml = /<\/?[a-z][\s\S]*>/i.test(body);
+                return [{ text: body, contentType: (looksLikeHtml ? "html" : "text") as "html" | "text" }];
+            }),
+        [messages]
+    );
+
+    usePrefetchTranslations(translationDepKey, translationItems, { limit: 25 });
 
     const sendMessage = useMutation(api.messages.send);
     const generateUploadUrl = useMutation(api.messages.generateUploadUrl);
@@ -865,6 +886,8 @@ const ChannelIdPage = () => {
         threadEditorRef.current?.commands?.clearContent?.();
     }, [closeThreadMentions, setThreadInUrl]);
 
+    const translatedChannelName = useAutoTranslate(String(channel?.name ?? ""));
+
     const loading = channel === undefined || messagesStatus === "LoadingFirstPage";
 
     if (loading) {
@@ -892,7 +915,7 @@ const ChannelIdPage = () => {
                     <span className="text-muted-foreground">
                         <HashIcon className="size-5 align-middle" />
                     </span>
-                    <h1 className="font-semibold text-3xl capitalize">{channel.name}</h1>
+                    <h1 className="font-semibold text-3xl capitalize">{translatedChannelName}</h1>
                 </div>
                 <p className="text-xs text-muted-foreground mt-0.5">Chat with people in this channel.</p>
             </div>
@@ -1126,36 +1149,14 @@ const ChannelIdPage = () => {
                                                             </p>
                                                         </div>
                                                     ) : m.body ? (
-                                                        (() => {
-                                                            const looksLikeHtml = /<\/?[a-z][\s\S]*>/i.test(m.body);
-                                                            if (!looksLikeHtml) {
-                                                                return (
-                                                                    <div className="text-sm text-foreground whitespace-pre-wrap wrap-break-word">
-                                                                        {m.body}
-                                                                    </div>
-                                                                );
-                                                            }
-
-                                                            const safe = DOMPurify.sanitize(m.body, {
-                                                                USE_PROFILES: { html: true },
-                                                                ADD_ATTR: [
-                                                                    "data-mention-user-id",
-                                                                    "data-mention-member-id",
-                                                                    "class",
-                                                                ],
-                                                            });
-
-                                                            return (
-                                                                <div
-                                                                    className={cn(
-                                                                        "text-sm text-foreground wrap-break-word",
-                                                                        "**:wrap-break-word [&_a]:text-primary [&_a]:underline",
-                                                                        "[&_p]:m-0 [&_ul]:my-1 [&_ol]:my-1 [&_li]:my-0"
-                                                                    )}
-                                                                    dangerouslySetInnerHTML={{ __html: safe }}
-                                                                />
-                                                            );
-                                                        })()
+                                                        <TranslatedContent
+                                                            content={m.body}
+                                                            addAttrs={[
+                                                                "data-mention-user-id",
+                                                                "data-mention-member-id",
+                                                                "class",
+                                                            ]}
+                                                        />
                                                     ) : null}
 
                                                     {m.imageUrl ? (
@@ -1558,38 +1559,15 @@ const ChannelIdPage = () => {
                                             </div>
 
                                             {threadParent.body ? (
-                                                (() => {
-                                                    const looksLikeHtml = /<\/?[a-z][\s\S]*>/i.test(
-                                                        threadParent.body
-                                                    );
-                                                    if (!looksLikeHtml) {
-                                                        return (
-                                                            <div className="mt-1 text-sm text-foreground whitespace-pre-wrap wrap-break-word">
-                                                                {threadParent.body}
-                                                            </div>
-                                                        );
-                                                    }
-
-                                                    const safe = DOMPurify.sanitize(threadParent.body, {
-                                                        USE_PROFILES: { html: true },
-                                                        ADD_ATTR: [
-                                                            "data-mention-user-id",
-                                                            "data-mention-member-id",
-                                                            "class",
-                                                        ],
-                                                    });
-
-                                                    return (
-                                                        <div
-                                                            className={cn(
-                                                                "mt-1 text-sm text-foreground wrap-break-word",
-                                                                "**:wrap-break-word [&_a]:text-primary [&_a]:underline",
-                                                                "[&_p]:m-0 [&_ul]:my-1 [&_ol]:my-1 [&_li]:my-0"
-                                                            )}
-                                                            dangerouslySetInnerHTML={{ __html: safe }}
-                                                        />
-                                                    );
-                                                })()
+                                                <TranslatedContent
+                                                    content={threadParent.body}
+                                                    className="mt-1"
+                                                    addAttrs={[
+                                                        "data-mention-user-id",
+                                                        "data-mention-member-id",
+                                                        "class",
+                                                    ]}
+                                                />
                                             ) : null}
 
                                             {threadParent.imageUrl ? (
@@ -1633,38 +1611,15 @@ const ChannelIdPage = () => {
                                                     </div>
 
                                                     {r.body ? (
-                                                        (() => {
-                                                            const looksLikeHtml = /<\/?[a-z][\s\S]*>/i.test(
-                                                                r.body
-                                                            );
-                                                            if (!looksLikeHtml) {
-                                                                return (
-                                                                    <div className="mt-1 text-sm text-foreground whitespace-pre-wrap wrap-break-word">
-                                                                        {r.body}
-                                                                    </div>
-                                                                );
-                                                            }
-
-                                                            const safe = DOMPurify.sanitize(r.body, {
-                                                                USE_PROFILES: { html: true },
-                                                                ADD_ATTR: [
-                                                                    "data-mention-user-id",
-                                                                    "data-mention-member-id",
-                                                                    "class",
-                                                                ],
-                                                            });
-
-                                                            return (
-                                                                <div
-                                                                    className={cn(
-                                                                        "mt-1 text-sm text-foreground wrap-break-word",
-                                                                        "**:wrap-break-word [&_a]:text-primary [&_a]:underline",
-                                                                        "[&_p]:m-0 [&_ul]:my-1 [&_ol]:my-1 [&_li]:my-0"
-                                                                    )}
-                                                                    dangerouslySetInnerHTML={{ __html: safe }}
-                                                                />
-                                                            );
-                                                        })()
+                                                        <TranslatedContent
+                                                            content={r.body}
+                                                            className="mt-1"
+                                                            addAttrs={[
+                                                                "data-mention-user-id",
+                                                                "data-mention-member-id",
+                                                                "class",
+                                                            ]}
+                                                        />
                                                     ) : null}
 
                                                     {r.imageUrl ? (
@@ -2157,34 +2112,14 @@ const ChannelIdPage = () => {
                                                     </p>
                                                 </div>
                                             ) : m.body ? (
-                                                (() => {
-                                                    const looksLikeHtml = /<\/?[a-z][\s\S]*>/i.test(m.body);
-                                                    if (!looksLikeHtml) {
-                                                        return (
-                                                            <div className="text-sm text-foreground whitespace-pre-wrap wrap-break-word">
-                                                                {m.body}
-                                                            </div>
-                                                        );
-                                                    }
-                                                    const safe = DOMPurify.sanitize(m.body, {
-                                                        USE_PROFILES: { html: true },
-                                                        ADD_ATTR: [
-                                                            "data-mention-user-id",
-                                                            "data-mention-member-id",
-                                                            "class",
-                                                        ],
-                                                    });
-                                                    return (
-                                                        <div
-                                                            className={cn(
-                                                                "text-sm text-foreground wrap-break-word",
-                                                                "**:wrap-break-word [&_a]:text-primary [&_a]:underline",
-                                                                "[&_p]:m-0 [&_ul]:my-1 [&_ol]:my-1 [&_li]:my-0"
-                                                            )}
-                                                            dangerouslySetInnerHTML={{ __html: safe }}
-                                                        />
-                                                    );
-                                                })()
+                                                <TranslatedContent
+                                                    content={m.body}
+                                                    addAttrs={[
+                                                        "data-mention-user-id",
+                                                        "data-mention-member-id",
+                                                        "class",
+                                                    ]}
+                                                />
                                             ) : null}
 
                                             {m.imageUrl ? (

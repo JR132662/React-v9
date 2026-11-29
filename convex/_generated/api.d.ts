@@ -13,6 +13,7 @@ import type * as channels from "../channels.js";
 import type * as curriculum from "../curriculum.js";
 import type * as curriculumComments from "../curriculumComments.js";
 import type * as directMessages from "../directMessages.js";
+import type * as events from "../events.js";
 import type * as http from "../http.js";
 import type * as members from "../members.js";
 import type * as messages from "../messages.js";
@@ -35,6 +36,7 @@ declare const fullApi: ApiFromModules<{
   curriculum: typeof curriculum;
   curriculumComments: typeof curriculumComments;
   directMessages: typeof directMessages;
+  events: typeof events;
   http: typeof http;
   members: typeof members;
   messages: typeof messages;
