@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import OpenAI from "openai";
+import { isAuthenticatedNextjs } from "@convex-dev/auth/nextjs/server";
+import { isLanguageCode } from "@/i18n/resources";
 
 export const runtime = "nodejs";
 
@@ -15,6 +17,10 @@ const MAX_TEXT_CHARS = 8000;
 
 export async function POST(req: Request) {
   try {
+    if (!(await isAuthenticatedNextjs())) {
+      return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
+    }
+
     if (!process.env.OPENAI_API_KEY) {
       return NextResponse.json(
         { error: "Missing OPENAI_API_KEY" },
@@ -35,8 +41,12 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Missing targetLang" }, { status: 400 });
     }
 
+    if (!isLanguageCode(targetLang)) {
+      return NextResponse.json({ error: "Unsupported targetLang" }, { status: 400 });
+    }
+
     // English selected -> no-op.
-    if (targetLang.toLowerCase() === "en") {
+    if (targetLang === "en") {
       return NextResponse.json({ translated: text });
     }
 
