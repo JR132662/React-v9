@@ -6,8 +6,25 @@ const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   {
+    // Legacy SpiritRealm code uses `any` widely; each file is typed properly as later plans rework it. New code must not add `any`. Remove a file from this list when it is typed.
+    files: [
+      "convex/channels.ts",
+      "convex/directMessages.ts",
+      "convex/members.ts",
+      "convex/messages.ts",
+      "convex/notifications.ts",
+      "convex/search.ts",
+      "convex/userSettings.ts",
+      "convex/workspaces.ts",
+      "src/app/workspaces/\\[workspaceId\\]/activity/page.tsx",
+      "src/app/workspaces/\\[workspaceId\\]/channel/\\[channelId\\]/page.tsx",
+      "src/app/workspaces/\\[workspaceId\\]/dms/page.tsx",
+      "src/app/workspaces/\\[workspaceId\\]/members/\\[memberId\\]/page.tsx",
+      "src/app/workspaces/\\[workspaceId\\]/preferences-modal.tsx",
+      "src/app/workspaces/\\[workspaceId\\]/threads/page.tsx",
+      "src/app/workspaces/\\[workspaceId\\]/toolbar.tsx",
+    ],
     rules: {
-      // Legacy SpiritRealm code uses `any` widely; each file is typed properly as later plans rework it. New code must not add `any`.
       "@typescript-eslint/no-explicit-any": "warn",
     },
   },
