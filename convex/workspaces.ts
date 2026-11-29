@@ -233,7 +233,7 @@ export const join = mutation({
     await ctx.db.insert("members", {
       userId,
       workspaceId: workspace._id,
-      role: "member",
+      role: "student",
       muted: false,
       notificationLevel: "all",
     });

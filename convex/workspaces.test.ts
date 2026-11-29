@@ -17,7 +17,7 @@ test("joining with a valid code makes the user a member", async () => {
       .withIndex("by_workspace_id_user_id", (q) => q.eq("workspaceId", workspaceId).eq("userId", student.userId))
       .unique()
   );
-  expect(member?.role).toBe("member");
+  expect(member?.role).toBe("student");
 });
 
 test("joining with a wrong code fails", async () => {

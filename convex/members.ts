@@ -2,6 +2,7 @@ import { mutation, query, QueryCtx } from "./_generated/server";
 import { v } from "convex/values";
 import { auth } from "./auth";
 import type { Doc, Id } from "./_generated/dataModel";
+import { roleValidator, isStaff } from "./lib/roles";
 
 const populateUser = async (
   ctx: QueryCtx,
@@ -108,20 +109,23 @@ export const listByWorkspace = query({
     const myMember = await getMyMemberOrNull(ctx, args.workspaceId);
     if (!myMember) return [];
 
+    const showEmail = isStaff(myMember);
     const data = await ctx.db
       .query("members")
       .withIndex("by_Workspace_Id", (q) => q.eq("workspaceId", args.workspaceId))
-      .collect();
+      .take(1000);
 
-    const members: Array<{ member: Doc<"members">; user: Doc<"users"> }> = [];
-
+    const members = [];
     for (const member of data) {
       const user = await populateUser(ctx, member);
-      if (user) {
-        members.push({ member, user });
-      }
+      if (!user) continue;
+      members.push({
+        member,
+        user: showEmail
+          ? user
+          : { _id: user._id, _creationTime: user._creationTime, name: user.name, image: user.image, email: undefined },
+      });
     }
-
     return members;
   },
 });
@@ -149,10 +153,13 @@ export const updateRole = mutation({
   args: {
     workspaceId: v.id("workspaces"),
     userId: v.id("users"),
-    role: v.union(v.literal("admin"), v.literal("member")),
+    role: roleValidator,
   },
   handler: async (ctx, args) => {
-    await requireAdmin(ctx, args.workspaceId);
+    const { userId: callerId } = await requireAdmin(ctx, args.workspaceId);
+    if (callerId === args.userId) {
+      throw new Error("You cannot change your own role");
+    }
 
     const target = await ctx.db
       .query("members")

@@ -288,26 +288,29 @@ export const PreferencesModal = ({
 
                         {isAdmin && !isSelf ? (
                           <div className="flex items-center gap-2 shrink-0">
-                            <Button
-                              size="sm"
-                              variant="secondary"
-                              onClick={async () => {
+                            <select
+                              aria-label="Role"
+                              className="h-8 rounded-md border bg-background px-2 text-sm"
+                              value={member.role === "member" ? "student" : member.role}
+                              onChange={async (e) => {
                                 if (!workspaceId) return;
                                 try {
                                   await updateRole({
                                     workspaceId,
                                     userId: member.userId,
-                                    role:
-                                      member.role === "admin" ? "member" : "admin",
+                                    role: e.target.value as "admin" | "instructor" | "student" | "auditor",
                                   });
                                   toast.success("Role updated");
-                                } catch (e) {
-                                  toast.error((e as Error).message);
+                                } catch (err) {
+                                  toast.error((err as Error).message);
                                 }
                               }}
                             >
-                              {member.role === "admin" ? "Make member" : "Make admin"}
-                            </Button>
+                              <option value="student">Student</option>
+                              <option value="instructor">Instructor</option>
+                              <option value="admin">Admin</option>
+                              <option value="auditor">Auditor</option>
+                            </select>
 
                             <Button
                               size="sm"

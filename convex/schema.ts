@@ -20,7 +20,14 @@ const schema = defineSchema({
   members: defineTable({
     userId: v.id("users"),
     workspaceId: v.id("workspaces"),
-    role: v.union(v.literal("admin"), v.literal("member")),
+    // "member" is legacy and removed by Task 2 after migrations.memberRoleToStudent runs.
+    role: v.union(
+      v.literal("admin"),
+      v.literal("instructor"),
+      v.literal("student"),
+      v.literal("auditor"),
+      v.literal("member")
+    ),
     muted: v.optional(v.boolean()),
     notificationLevel: v.optional(
       v.union(v.literal("all"), v.literal("mentions"), v.literal("none"))
@@ -28,7 +35,8 @@ const schema = defineSchema({
   })
   .index("by_User_Id", ["userId"])
   .index("by_Workspace_Id", ["workspaceId"])
-  .index("by_workspace_id_user_id", ["workspaceId", "userId"]),
+  .index("by_workspace_id_user_id", ["workspaceId", "userId"])
+  .index("by_workspace_role", ["workspaceId", "role"]),
   channels: defineTable({
     name: v.string(),
     workspaceId: v.id("workspaces"),

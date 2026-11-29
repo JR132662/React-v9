@@ -13,6 +13,7 @@ import type * as channels from "../channels.js";
 import type * as directMessages from "../directMessages.js";
 import type * as events from "../events.js";
 import type * as http from "../http.js";
+import type * as lib_roles from "../lib/roles.js";
 import type * as lib_userLoader from "../lib/userLoader.js";
 import type * as members from "../members.js";
 import type * as messages from "../messages.js";
@@ -35,6 +36,7 @@ declare const fullApi: ApiFromModules<{
   directMessages: typeof directMessages;
   events: typeof events;
   http: typeof http;
+  "lib/roles": typeof lib_roles;
   "lib/userLoader": typeof lib_userLoader;
   members: typeof members;
   messages: typeof messages;

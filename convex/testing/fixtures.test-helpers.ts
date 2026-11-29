@@ -28,6 +28,11 @@ export async function makeSchool(t: T, ownerId: Id<"users">, name = "Sunshine Se
   });
 }
 
-export async function addMember(t: T, workspaceId: Id<"workspaces">, userId: Id<"users">) {
-  return await t.run((ctx) => ctx.db.insert("members", { userId, workspaceId, role: "member" }));
+export async function addMember(
+  t: T,
+  workspaceId: Id<"workspaces">,
+  userId: Id<"users">,
+  role: "admin" | "instructor" | "student" | "auditor" = "student"
+) {
+  return await t.run((ctx) => ctx.db.insert("members", { userId, workspaceId, role }));
 }
