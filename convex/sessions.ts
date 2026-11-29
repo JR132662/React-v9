@@ -66,6 +66,9 @@ export const create = mutation({
       .withIndex("by_workspace_id_user_id", (q) => q.eq("workspaceId", args.workspaceId).eq("userId", args.instructorUserId))
       .unique();
     if (!instructorMember) throw new Error("Instructor is not a member of this school");
+    if (instructorMember.role !== "instructor" && instructorMember.role !== "admin") {
+      throw new Error("That person is not an instructor");
+    }
     const profile = await ctx.db
       .query("instructorProfiles")
       .withIndex("by_workspace_user", (q) => q.eq("workspaceId", args.workspaceId).eq("userId", args.instructorUserId))

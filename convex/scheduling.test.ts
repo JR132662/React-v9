@@ -108,3 +108,9 @@ test("cancelled sessions drop out of coverage and schedules", async () => {
   expect((await owner.as.query(api.cohorts.get, { cohortId })).coverage.lectureHours).toBe(0);
   expect(await s.as.query(api.sessions.listMyUpcoming, { workspaceId })).toHaveLength(0);
 });
+
+test("a demoted instructor can't be scheduled", async () => {
+  const { owner, e, workspaceId, lecture } = await setup();
+  await owner.as.mutation(api.members.updateRole, { workspaceId, userId: e.userId, role: "student" });
+  await expect(owner.as.mutation(api.sessions.create, lecture(0, 4, [1]))).rejects.toThrow(/not an instructor/);
+});
