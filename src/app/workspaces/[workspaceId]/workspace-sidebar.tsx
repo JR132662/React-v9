@@ -5,7 +5,7 @@ import { CreateVoiceChannelModal } from "@/features/voice-channels/components/cr
 import { UseCurrentMember } from "@/features/members/api/use-current-member";
 import { useGetWorkspace } from "@/features/workspaces/api/use-get-workspace";
 import { useWorkspaceId } from "@/hooks/use-workspace-id";
-import { AlertTriangleIcon, Book, HashIcon, Loader, Mail, MessageSquare, MessageSquareText, PersonStanding, PhoneCall, SendHorizonal } from "lucide-react";
+import { AlertTriangleIcon, HashIcon, Loader, Mail, MessageSquare, MessageSquareText, PersonStanding, PhoneCall, SendHorizonal } from "lucide-react";
 import { WorkspaceHeader } from "./workspace-header";
 import SideBarItem from "./sidebar-item";
 import { UseGetChannels } from "@/features/channels/api/use-get-channels";
@@ -123,12 +123,6 @@ export const WorkSpaceSidebar = () => {
             icon={MessageSquareText}
             id="threads"
             href={`/workspaces/${workspaceId}/threads`}
-          />
-          <SideBarItem
-            label="Learn Now"
-            icon={Book}
-            id="learn-now"
-            href={`/workspaces/${workspaceId}/learn-now`}
           />
           <SideBarItem
             label="Calls"

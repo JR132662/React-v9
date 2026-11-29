@@ -1,6 +1,6 @@
 "use client";
 import { UserButton } from "@/features/auth/components/user-button";
-import { Bell, Film, Home, MessagesSquare, MoreHorizontal, CalendarDays } from "lucide-react";
+import { Bell, Home, MessagesSquare, MoreHorizontal, CalendarDays } from "lucide-react";
 import WorkspaceSwitcher from "./workspace-switcher";
 import SideBarButton from "./sidebar-button";
 import { usePathname } from "next/navigation";
@@ -42,13 +42,6 @@ const Sidebar = () => {
         label="Events"
         href={`${base}/events`}
         isActive={pathname.startsWith(`${base}/events`)}
-      />
-
-      <SideBarButton
-        icon={Film}
-        label="Courses"
-        href={`${base}/courses`}
-        isActive={pathname.startsWith(`${base}/courses`)}
       />
 
       <SideBarButton

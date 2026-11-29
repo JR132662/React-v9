@@ -107,31 +107,6 @@ const schema = defineSchema({
     .index("by_user_workspace_createdAt", ["userId", "workspaceId", "createdAt"])
     .index("by_user_workspace_readAt", ["userId", "workspaceId", "readAt"]),
 
-  curriculumPosts: defineTable({
-    workspaceId: v.id("workspaces"),
-    authorUserId: v.id("users"),
-    weekLabel: v.string(),
-    title: v.string(),
-    body: v.string(),
-    createdAt: v.number(),
-    updatedAt: v.optional(v.number()),
-  })
-    .index("by_workspace_createdAt", ["workspaceId", "createdAt"])
-    .index("by_workspace_weekLabel", ["workspaceId", "weekLabel"])
-    .index("by_workspace_author_createdAt", ["workspaceId", "authorUserId", "createdAt"]),
-
-  curriculumComments: defineTable({
-    workspaceId: v.id("workspaces"),
-    postId: v.id("curriculumPosts"),
-    userId: v.id("users"),
-    body: v.string(),
-    createdAt: v.number(),
-    updatedAt: v.optional(v.number()),
-  })
-    .index("by_post_createdAt", ["postId", "createdAt"])
-    .index("by_workspace_post_createdAt", ["workspaceId", "postId", "createdAt"])
-    .index("by_workspace_user_createdAt", ["workspaceId", "userId", "createdAt"]),
-
   voiceChannels: defineTable({
     workspaceId: v.id("workspaces"),
     name: v.string(),

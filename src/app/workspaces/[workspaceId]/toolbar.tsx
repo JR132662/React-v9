@@ -24,7 +24,6 @@ import {
     Search,
     Sun,
     User,
-    BookOpen,
 } from "lucide-react";
 import {
     DropdownMenu,
@@ -67,7 +66,6 @@ const Toolbar = () => {
 
     const { data: channels } = UseGetChannels({ workspaceId });
     const { data: members } = useGetMembers({ workspaceId });
-    const curriculumPosts = useQuery(api.curriculum.listByWorkspace, { workspaceId });
 
     const [searchOpen, setSearchOpen] = React.useState(false);
     const [query, setQuery] = React.useState("");
@@ -103,16 +101,10 @@ const Toolbar = () => {
     }, [searchOpen]);
 
     const normalizedQuery = query.trim().toLowerCase();
-    const stripHtml = React.useCallback((html: string) => {
-        return String(html)
-            .replace(/<[^>]*>/g, " ")
-            .replace(/\s+/g, " ")
-            .trim();
-    }, []);
 
     type SearchResult = {
         key: string;
-        type: "channel" | "user" | "curriculum" | "channelMessage" | "dm";
+        type: "channel" | "user" | "channelMessage" | "dm";
         title: string;
         subtitle?: string;
         onSelect: () => void;
@@ -167,27 +159,6 @@ const Toolbar = () => {
             });
         }
 
-        for (const p of curriculumPosts ?? []) {
-            const title = String((p as any)?.title ?? "");
-            const week = String((p as any)?.weekLabel ?? "");
-            const body = stripHtml(String((p as any)?.body ?? ""));
-            const haystack = `${week} ${title} ${body}`.toLowerCase();
-            if (!haystack.includes(normalizedQuery)) continue;
-            const postId = (p as any)?._id;
-            if (!postId) continue;
-            out.push({
-                key: `curriculum:${String(postId)}`,
-                type: "curriculum",
-                title: title || week || "Curriculum",
-                subtitle: week ? `Curriculum • ${week}` : "Curriculum",
-                icon: <BookOpen className="size-4 text-muted-foreground" />,
-                onSelect: () => {
-                    setSearchOpen(false);
-                    router.push(`/workspaces/${workspaceId}/learn-now?post=${postId}`);
-                },
-            });
-        }
-
         for (const m of messageResults?.channelMessages ?? []) {
             const channelName = String(m.channel?.name ?? "");
             const author = String(m.user?.name ?? "");
@@ -229,7 +200,7 @@ const Toolbar = () => {
         }
 
         return out.slice(0, 20);
-    }, [channels, curriculumPosts, members, messageResults?.channelMessages, messageResults?.directMessages, normalizedQuery, query, router, stripHtml, workspaceId]);
+    }, [channels, members, messageResults?.channelMessages, messageResults?.directMessages, normalizedQuery, query, router, workspaceId]);
 
 
     return (
