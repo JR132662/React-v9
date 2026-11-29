@@ -2,6 +2,10 @@ import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { auth } from "./auth";
 
+/** The sidebar badge shows "99+" above this, so there's no point counting further. */
+export const UNREAD_COUNT_CAP = 100;
+const MARK_ALL_BATCH = 500;
+
 const requireWorkspaceMember = async (ctx: any, workspaceId: any) => {
   const userId = await auth.getUserId(ctx);
   if (!userId) throw new Error("Not authenticated");
@@ -98,7 +102,7 @@ export const markAllRead = mutation({
       .withIndex("by_user_workspace_readAt", (q: any) =>
         q.eq("userId", userId).eq("workspaceId", args.workspaceId).eq("readAt", undefined)
       )
-      .collect();
+      .take(MARK_ALL_BATCH);
 
     const now = Date.now();
     for (const n of unread) {
@@ -121,7 +125,7 @@ export const countUnreadByWorkspace = query({
       .withIndex("by_user_workspace_readAt", (q: any) =>
         q.eq("userId", userId).eq("workspaceId", args.workspaceId).eq("readAt", undefined)
       )
-      .collect();
+      .take(UNREAD_COUNT_CAP);
 
     return unread.length;
   },
