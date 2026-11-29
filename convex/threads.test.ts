@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { api, internal } from "./_generated/api";
 import { makeTest, makeUser, makeSchool, addMember } from "./testing/fixtures.test-helpers";
 
@@ -140,4 +140,30 @@ test("backfill sets counters on messages created before counters existed", async
   const parent = await t.run((ctx) => ctx.db.get(parentId));
   expect(parent?.replyCount).toBe(2);
   expect(parent?.lastReplyAt).toBe(3);
+});
+
+test("backfill walks multiple batches until every parent has counters", async () => {
+  const t = makeTest();
+  const a = await makeUser(t, "Alice");
+  const { workspaceId, channelId } = await makeSchool(t, a.userId);
+  const parentIds = await t.run(async (ctx) => {
+    const ids = [];
+    for (let i = 0; i < 30; i++) {
+      const p = await ctx.db.insert("messages", { channelId, workspaceId, userId: a.userId, body: `p${i}`, createdAt: 1000 + i });
+      await ctx.db.insert("messages", { channelId, workspaceId, userId: a.userId, body: `r${i}`, parentMessageId: p, createdAt: 2000 + i });
+      ids.push(p);
+    }
+    return ids;
+  });
+
+  vi.useFakeTimers();
+  try {
+    await t.mutation(internal.migrations.backfillThreadCounters, {});
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+  } finally {
+    vi.useRealTimers();
+  }
+
+  const counts = await t.run(async (ctx) => Promise.all(parentIds.map(async (id) => (await ctx.db.get(id))?.replyCount)));
+  expect(counts).toEqual(parentIds.map(() => 1));
 });

@@ -1,8 +1,9 @@
 import { v } from "convex/values";
 import { internalMutation } from "./_generated/server";
 import { internal } from "./_generated/api";
+import type { Doc } from "./_generated/dataModel";
 
-const BATCH = 100;
+const BATCH = 25;
 
 /** One-off: sets replyCount/lastReplyAt/lastReplyId on top-level messages created
  *  before thread counters existed. Processes one batch and schedules the next.
@@ -16,14 +17,17 @@ export const backfillThreadCounters = internalMutation({
       .paginate({ numItems: BATCH, cursor: cursor ?? null });
 
     for (const parent of page.page) {
-      const replies = await ctx.db
+      let count = 0;
+      let latest: Doc<"messages"> | null = null;
+      for await (const reply of ctx.db
         .query("messages")
-        .withIndex("by_parent_message_id", (q) => q.eq("parentMessageId", parent._id))
-        .collect();
-      if (replies.length === 0) continue;
-      const latest = replies.reduce((a, b) => (b.createdAt > a.createdAt ? b : a));
+        .withIndex("by_parent_message_id", (q) => q.eq("parentMessageId", parent._id))) {
+        count += 1;
+        if (!latest || reply.createdAt > latest.createdAt) latest = reply;
+      }
+      if (!latest) continue;
       await ctx.db.patch(parent._id, {
-        replyCount: replies.length,
+        replyCount: count,
         lastReplyAt: latest.createdAt,
         lastReplyId: latest._id,
       });
@@ -34,6 +38,8 @@ export const backfillThreadCounters = internalMutation({
         cursor: page.continueCursor,
       });
     }
-    return { processed: page.page.length, done: page.isDone };
+    const result = { processed: page.page.length, done: page.isDone };
+    console.log("backfillThreadCounters", { ...result, cursor: page.continueCursor });
+    return result;
   },
 });
