@@ -216,8 +216,8 @@ export const join = mutation({
     }
     const workspace = await ctx.db
       .query("workspaces")
-      .filter((q) => q.eq(q.field("joinCode"), args.joinCode))
-      .unique();
+      .withIndex("by_join_code", (q) => q.eq("joinCode", args.joinCode.trim()))
+      .first();
     if (!workspace) {
       throw new Error("Invalid join code");
     }
