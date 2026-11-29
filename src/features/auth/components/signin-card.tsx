@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
 import { FaGithub, FaGoogle } from "react-icons/fa"
 import { SignInFlow } from "../types"
+import { BRAND } from "@/lib/brand";
 import { Eye, EyeOff, TriangleAlert } from "lucide-react";
 
 interface SignInCardProps {
@@ -42,7 +43,7 @@ export const SignInCard = ({ setState}: SignInCardProps) => {
         <Card className="w-full h-full p-8">
             <CardHeader className="px-0 py-0">
                 <CardTitle className="text-2xl font-bold mb-2">
-                Login to Spirit Realm
+                Sign in to {BRAND.name}
                 <CardDescription className="px-0 py-0">
                     Use your email and password to sign in.
                 </CardDescription>
