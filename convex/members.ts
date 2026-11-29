@@ -11,6 +11,13 @@ const populateUser = async (
   return await ctx.db.get(member.userId);
 };
 
+/** The users doc as other members may see it: staff get everything, everyone else
+ *  gets name and avatar only (no email). */
+export function publicUser(user: Doc<"users">, viewerIsStaff: boolean) {
+  if (viewerIsStaff) return user;
+  return { _id: user._id, _creationTime: user._creationTime, name: user.name, image: user.image, email: undefined };
+}
+
 const getMyMemberOrNull = async (
   ctx: QueryCtx,
   workspaceId: Id<"workspaces">
@@ -46,7 +53,7 @@ export const get = query({
     if (!user) return null;
 
     // Old shape: { member, user }
-    return { member, user };
+    return { member, user: publicUser(user, isStaff(myMember)) };
   },
 });
 
@@ -121,9 +128,7 @@ export const listByWorkspace = query({
       if (!user) continue;
       members.push({
         member,
-        user: showEmail
-          ? user
-          : { _id: user._id, _creationTime: user._creationTime, name: user.name, image: user.image, email: undefined },
+        user: publicUser(user, showEmail),
       });
     }
     return members;
@@ -145,7 +150,7 @@ export const getByMemberId = query({
     const user = await populateUser(ctx, member);
     if (!user) return null;
 
-    return { member, user };
+    return { member, user: publicUser(user, isStaff(myMember)) };
   },
 });
 
