@@ -12,6 +12,11 @@ Live online Florida Class D security officer course platform (Class DS school, C
 - `npm run typecheck`
 - `npm run lint`
 
+## Deploying schema changes
+After pushing a deployment that adds thread counters (Plan 1), run once per deployment:
+`npx convex run migrations:backfillThreadCounters`
+(Dev was backfilled on 2026-11-28.)
+
 ## Docs
 - Design spec: `docs/superpowers/specs/2026-11-28-sunshine-security-school-design.md`
 - Plans: `docs/superpowers/plans/`
