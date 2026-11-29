@@ -291,7 +291,7 @@ export const PreferencesModal = ({
                             <select
                               aria-label="Role"
                               className="h-8 rounded-md border bg-background px-2 text-sm"
-                              value={member.role === "member" ? "student" : member.role}
+                              value={member.role}
                               onChange={async (e) => {
                                 if (!workspaceId) return;
                                 try {

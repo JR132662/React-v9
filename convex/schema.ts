@@ -20,14 +20,7 @@ const schema = defineSchema({
   members: defineTable({
     userId: v.id("users"),
     workspaceId: v.id("workspaces"),
-    // "member" is legacy and removed by Task 2 after migrations.memberRoleToStudent runs.
-    role: v.union(
-      v.literal("admin"),
-      v.literal("instructor"),
-      v.literal("student"),
-      v.literal("auditor"),
-      v.literal("member")
-    ),
+    role: v.union(v.literal("admin"), v.literal("instructor"), v.literal("student"), v.literal("auditor")),
     muted: v.optional(v.boolean()),
     notificationLevel: v.optional(
       v.union(v.literal("all"), v.literal("mentions"), v.literal("none"))

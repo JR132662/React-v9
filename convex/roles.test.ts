@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { api, internal } from "./_generated/api";
+import { api } from "./_generated/api";
 import { makeTest, makeUser, makeSchool, addMember } from "./testing/fixtures.test-helpers";
 
 test("joining by code makes you a student", async () => {
@@ -39,19 +39,6 @@ test("students cannot change roles", async () => {
   await expect(
     s.as.mutation(api.members.updateRole, { workspaceId, userId: s.userId, role: "admin" })
   ).rejects.toThrow(/Not authorized/);
-});
-
-test("migration turns legacy 'member' rows into students", async () => {
-  const t = makeTest();
-  const owner = await makeUser(t, "Owner");
-  const { workspaceId } = await makeSchool(t, owner.userId);
-  const old = await makeUser(t, "Old");
-  await t.run((ctx) => ctx.db.insert("members", { userId: old.userId, workspaceId, role: "member" }));
-
-  const res = await t.mutation(internal.migrations.memberRoleToStudent, {});
-
-  expect(res.changed).toBe(1);
-  expect((await old.as.query(api.members.current, { workspaceId }))?.role).toBe("student");
 });
 
 test("member list hides emails from students but shows them to staff", async () => {

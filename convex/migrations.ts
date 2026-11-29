@@ -43,19 +43,3 @@ export const backfillThreadCounters = internalMutation({
     return result;
   },
 });
-
-/** One-off (Plan 2A): legacy "member" role becomes "student". Small table; one pass.
- *  Run once per deployment: npx convex run migrations:memberRoleToStudent */
-export const memberRoleToStudent = internalMutation({
-  args: {},
-  handler: async (ctx) => {
-    let changed = 0;
-    for await (const m of ctx.db.query("members")) {
-      if (m.role === "member") {
-        await ctx.db.patch(m._id, { role: "student" });
-        changed++;
-      }
-    }
-    return { changed };
-  },
-});
