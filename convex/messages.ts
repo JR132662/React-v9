@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { paginationOptsValidator } from "convex/server";
 import { mutation, query } from "./_generated/server";
-import type { Id } from "./_generated/dataModel";
+import type { Doc, Id } from "./_generated/dataModel";
 import { auth } from "./auth";
 import { makeUserLoader } from "./lib/userLoader";
 
@@ -190,7 +190,7 @@ export const send = mutation({
   handler: async (ctx, args) => {
     const { userId, channel } = await requireChannelMember(ctx, args.channelId);
 
-    let parentMessageId: any = undefined;
+    let parentDoc: Doc<"messages"> | null = null;
     if (args.parentMessageId) {
       const parent = await ctx.db.get(args.parentMessageId);
       if (!parent) {
@@ -203,7 +203,7 @@ export const send = mutation({
       if ((parent as any).parentMessageId) {
         throw new Error("Cannot reply to a reply");
       }
-      parentMessageId = parent._id;
+      parentDoc = parent;
     }
 
     const body = (args.body ?? "").trim();
@@ -218,19 +218,16 @@ export const send = mutation({
       userId,
       body: body || undefined,
       imageId: args.imageId,
-      parentMessageId,
+      parentMessageId: parentDoc?._id,
       createdAt: now,
     });
 
-    if (parentMessageId) {
-      const parentDoc = await ctx.db.get(parentMessageId as Id<"messages">);
-      if (parentDoc) {
-        await ctx.db.patch(parentDoc._id, {
-          replyCount: (parentDoc.replyCount ?? 0) + 1,
-          lastReplyAt: now,
-          lastReplyId: messageId,
-        });
-      }
+    if (parentDoc) {
+      await ctx.db.patch(parentDoc._id, {
+        replyCount: (parentDoc.replyCount ?? 0) + 1,
+        lastReplyAt: now,
+        lastReplyId: messageId,
+      });
     }
 
     // Mention notifications (only if message body contains mention metadata)
@@ -469,8 +466,20 @@ export const remove = mutation({
           .withIndex("by_parent_message_id", (q: any) => q.eq("parentMessageId", parent._id))
           .order("desc")
           .take(1);
+        let replyCount: number;
+        if (parent.replyCount === undefined) {
+          // Legacy parent that was never backfilled: recount what's left.
+          replyCount = 0;
+          for await (const _reply of ctx.db
+            .query("messages")
+            .withIndex("by_parent_message_id", (q: any) => q.eq("parentMessageId", parent._id))) {
+            replyCount += 1;
+          }
+        } else {
+          replyCount = Math.max(0, parent.replyCount - 1);
+        }
         await ctx.db.patch(parent._id, {
-          replyCount: Math.max(0, (parent.replyCount ?? 1) - 1),
+          replyCount,
           lastReplyAt: latest?.createdAt,
           lastReplyId: latest?._id,
         });
