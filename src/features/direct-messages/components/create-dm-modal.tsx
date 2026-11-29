@@ -46,11 +46,13 @@ export const CreateDmModal = () => {
     return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
   }, []);
 
+  const currentUserId = currentUser?._id;
+
   const otherMembers = React.useMemo(() => {
     if (!members) return [];
-    if (!currentUser?._id) return members;
-    return members.filter((m) => m.user._id !== currentUser._id);
-  }, [members, currentUser?._id]);
+    if (!currentUserId) return members;
+    return members.filter((m) => m.user._id !== currentUserId);
+  }, [members, currentUserId]);
 
   const handleClose = () => setOpen(false);
 

@@ -118,7 +118,7 @@ export const SignInCard = ({ setState}: SignInCardProps) => {
                 </div>
                 <div className="text-md text-center text-gray-500">
                     <p>
-                        Don't have an account?{" "}
+                        Don&apos;t have an account?{" "}
                         <button
                             type="button"
                             onClick={() => setState("SignUp")}

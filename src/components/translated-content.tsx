@@ -20,6 +20,14 @@ export function TranslatedContent({ content, className, addAttrs }: Props) {
     contentType: looksLikeHtml ? "html" : "text",
   });
 
+  const safe = React.useMemo(() => {
+    if (!looksLikeHtml) return "";
+    return DOMPurify.sanitize(translated, {
+      USE_PROFILES: { html: true },
+      ADD_ATTR: addAttrs,
+    });
+  }, [looksLikeHtml, translated, addAttrs]);
+
   if (!raw) return null;
 
   if (!looksLikeHtml) {
@@ -29,13 +37,6 @@ export function TranslatedContent({ content, className, addAttrs }: Props) {
       </div>
     );
   }
-
-  const safe = React.useMemo(() => {
-    return DOMPurify.sanitize(translated, {
-      USE_PROFILES: { html: true },
-      ADD_ATTR: addAttrs,
-    });
-  }, [translated, addAttrs]);
 
   return (
     <div

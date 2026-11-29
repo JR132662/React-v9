@@ -2,16 +2,19 @@
 
 import { CreateWorkspaceModal } from "@/features/workspaces/components/create-workspace-modal";
 import { CreateDmModal } from "@/features/direct-messages/components/create-dm-modal";
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 
-export function Modals() {
-  const [mounted, setMounted] = useState(false);
-  const pathname = usePathname();
+const subscribeNoop = () => () => {};
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+export function Modals() {
+  // false on the server and during hydration, true once mounted on the client.
+  const mounted = useSyncExternalStore(
+    subscribeNoop,
+    () => true,
+    () => false
+  );
+  const pathname = usePathname();
 
   if (!mounted) return null;
 

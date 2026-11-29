@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState, useSyncExternalStore } from "react";
 import {
   Dialog,
   DialogTitle,
@@ -20,13 +20,16 @@ interface InviteModalProps {
   joinCode: string;
 }
 
+const subscribeNoop = () => () => {};
+
 export const InviteModal = ({ open, setOpen, name, joinCode }: InviteModalProps) => {
   const [copied, setCopied] = useState<"code" | "link" | "message" | null>(null);
-  const [origin, setOrigin] = useState("");
-
-  useEffect(() => {
-    setOrigin(window.location.origin);
-  }, []);
+  // Empty string on the server and during hydration, then the real origin on the client.
+  const origin = useSyncExternalStore(
+    subscribeNoop,
+    () => window.location.origin,
+    () => ""
+  );
 
   // Adjust this path to match your actual join page route.
   // Common patterns: `/join/${joinCode}` or `/invite/${joinCode}`
