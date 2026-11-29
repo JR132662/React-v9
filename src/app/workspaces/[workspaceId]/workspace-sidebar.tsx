@@ -5,7 +5,7 @@ import { CreateVoiceChannelModal } from "@/features/voice-channels/components/cr
 import { UseCurrentMember } from "@/features/members/api/use-current-member";
 import { useGetWorkspace } from "@/features/workspaces/api/use-get-workspace";
 import { useWorkspaceId } from "@/hooks/use-workspace-id";
-import { AlertTriangleIcon, Atom, Book, HashIcon, Loader, Mail, MessageSquare, MessageSquareText, PersonStanding, PhoneCall, SendHorizonal } from "lucide-react";
+import { AlertTriangleIcon, Book, HashIcon, Loader, Mail, MessageSquare, MessageSquareText, PersonStanding, PhoneCall, SendHorizonal } from "lucide-react";
 import { WorkspaceHeader } from "./workspace-header";
 import SideBarItem from "./sidebar-item";
 import { UseGetChannels } from "@/features/channels/api/use-get-channels";
@@ -27,7 +27,6 @@ import { Button } from "@/components/ui/button";
 import { api } from "../../../../convex/_generated/api";
 import { useMutation } from "convex/react";
 import { MoreHorizontal, Pencil, Trash2 } from "lucide-react";
-import { useAiAssistantModal } from "@/features/ai-assistant/store/use-ai-assistant-modal";
 
 export const WorkSpaceSidebar = () => {
   const workspaceId = useWorkspaceId();
@@ -38,7 +37,6 @@ export const WorkSpaceSidebar = () => {
 
   const [open, setOpen] = useCreateChannelModal();
   const [voiceOpen, setVoiceOpen] = useCreateVoiceChannelModal();
-  const { setOpen: setAiOpen } = useAiAssistantModal();
 
   const { data: member, isLoading: memberLoading } = UseCurrentMember({ workspaceId });
 
@@ -131,12 +129,6 @@ export const WorkSpaceSidebar = () => {
             icon={Book}
             id="learn-now"
             href={`/workspaces/${workspaceId}/learn-now`}
-          />
-          <SideBarItem
-            label="Ai Assistant"
-            icon={Atom}
-            id="ai-assistant"
-            onClick={() => setAiOpen(true)}
           />
           <SideBarItem
             label="Calls"
