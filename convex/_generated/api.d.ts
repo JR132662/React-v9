@@ -33,6 +33,7 @@ import type * as search from "../search.js";
 import type * as sessions from "../sessions.js";
 import type * as userSettings from "../userSettings.js";
 import type * as users from "../users.js";
+import type * as webhooks from "../webhooks.js";
 import type * as workspaces from "../workspaces.js";
 
 import type {
@@ -67,6 +68,7 @@ declare const fullApi: ApiFromModules<{
   sessions: typeof sessions;
   userSettings: typeof userSettings;
   users: typeof users;
+  webhooks: typeof webhooks;
   workspaces: typeof workspaces;
 }>;
 
