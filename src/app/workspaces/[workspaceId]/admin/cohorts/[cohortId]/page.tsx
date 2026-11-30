@@ -11,6 +11,7 @@ import { formatInZone } from "@/lib/school-time";
 import { looksLikeConvexId } from "@/lib/convex-id";
 import { CoverageSummary } from "@/features/admin/components/coverage-summary";
 import { SessionsPanel } from "@/features/admin/components/sessions-panel";
+import { InvitePanel } from "@/features/admin/components/invite-panel";
 import { RosterPanel } from "@/features/admin/components/roster-panel";
 
 function Centered({ children }: { children: React.ReactNode }) {
@@ -53,7 +54,10 @@ export default function CohortPage() {
         <CoverageSummary coverage={coverage} />
         <div className="grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           <SessionsPanel workspaceId={workspaceId} cohortId={id} sessions={sessions} tz={tz} />
-          <RosterPanel workspaceId={workspaceId} cohortId={id} capacity={cohort.capacity} />
+          <div className="space-y-8">
+            <InvitePanel cohortId={id} />
+            <RosterPanel workspaceId={workspaceId} cohortId={id} capacity={cohort.capacity} />
+          </div>
         </div>
       </div>
     </div>
