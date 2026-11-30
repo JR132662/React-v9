@@ -29,6 +29,15 @@ export async function countActiveEnrollments(ctx: QueryCtx, cohortId: Id<"cohort
   return n;
 }
 
+/** Seats in use: active enrollments plus pending, unexpired invites (a paid student's seat is held until they accept). */
+export async function seatsTaken(ctx: QueryCtx, cohortId: Id<"cohorts">, now: number) {
+  let n = await countActiveEnrollments(ctx, cohortId);
+  for await (const i of ctx.db.query("invites").withIndex("by_cohort", (q) => q.eq("cohortId", cohortId))) {
+    if (i.status === "pending" && i.expiresAt > now) n++;
+  }
+  return n;
+}
+
 /** The caller's active enrollments in one school (never another school's). */
 export async function activeEnrollmentsInSchool(ctx: QueryCtx, userId: Id<"users">, workspaceId: Id<"workspaces">) {
   return await ctx.db

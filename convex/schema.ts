@@ -185,6 +185,29 @@ const schema = defineSchema({
     .index("by_user", ["userId"])
     .index("by_user_workspace", ["userId", "workspaceId"])
     .index("by_cohort_user", ["cohortId", "userId"]),
+
+  invites: defineTable({
+    workspaceId: v.id("workspaces"),
+    cohortId: v.id("cohorts"),
+    email: v.string(), // lowercased
+    name: v.string(),
+    phone: v.optional(v.string()),
+    tokenHash: v.string(), // SHA-256 of the emailed token; the token itself is never stored
+    source: v.union(v.literal("webhook"), v.literal("manual")),
+    externalOrderId: v.optional(v.string()),
+    status: v.union(v.literal("pending"), v.literal("accepted"), v.literal("revoked")),
+    expiresAt: v.number(),
+    createdAt: v.number(),
+    createdBy: v.optional(v.id("users")),
+    acceptedAt: v.optional(v.number()),
+    acceptedBy: v.optional(v.id("users")),
+    emailStatus: v.union(v.literal("queued"), v.literal("sent"), v.literal("failed"), v.literal("not_configured")),
+    emailError: v.optional(v.string()),
+    emailSentAt: v.optional(v.number()),
+  })
+    .index("by_token_hash", ["tokenHash"])
+    .index("by_order", ["externalOrderId"])
+    .index("by_cohort", ["cohortId"]),
 });
  
 export default schema;

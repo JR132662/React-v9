@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
 import { requireMembership, READ_ALL } from "./lib/roles";
-import { countActiveEnrollments } from "./cohorts";
+import { seatsTaken } from "./cohorts";
 
 export const addStudent = mutation({
   args: { cohortId: v.id("cohorts"), userId: v.id("users") },
@@ -22,7 +22,7 @@ export const addStudent = mutation({
       .withIndex("by_cohort_user", (q) => q.eq("cohortId", cohortId).eq("userId", userId))
       .unique();
     if (existing?.status === "active") throw new Error("That student is already enrolled");
-    if ((await countActiveEnrollments(ctx, cohortId)) >= cohort.capacity) throw new Error("This class is full");
+    if ((await seatsTaken(ctx, cohortId, Date.now())) >= cohort.capacity) throw new Error("This class is full");
 
     if (existing) {
       await ctx.db.patch(existing._id, { status: "active", source: "manual", createdAt: Date.now(), createdBy: adminId });
