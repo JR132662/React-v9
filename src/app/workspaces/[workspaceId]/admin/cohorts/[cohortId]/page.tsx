@@ -8,19 +8,32 @@ import { api } from "../../../../../../../convex/_generated/api";
 import type { Id } from "../../../../../../../convex/_generated/dataModel";
 import { useWorkspaceId } from "@/hooks/use-workspace-id";
 import { formatInZone } from "@/lib/school-time";
+import { looksLikeConvexId } from "@/lib/convex-id";
 import { CoverageSummary } from "@/features/admin/components/coverage-summary";
 import { SessionsPanel } from "@/features/admin/components/sessions-panel";
 import { RosterPanel } from "@/features/admin/components/roster-panel";
 
+function Centered({ children }: { children: React.ReactNode }) {
+  return <div className="h-full flex items-center justify-center text-sm text-muted-foreground">{children}</div>;
+}
+
 export default function CohortPage() {
   const workspaceId = useWorkspaceId();
   const { cohortId } = useParams<{ cohortId: string }>();
+  const validId = looksLikeConvexId(cohortId);
   const id = cohortId as Id<"cohorts">;
-  const detail = useQuery(api.cohorts.get, { cohortId: id });
-  const tz = useQuery(api.school.getTimezone, { workspaceId });
+  const me = useQuery(api.members.current, { workspaceId });
+  const isAdmin = me?.role === "admin";
+  const detail = useQuery(api.cohorts.get, isAdmin && validId ? { cohortId: id } : "skip");
+  const tz = useQuery(api.school.getTimezone, isAdmin ? { workspaceId } : "skip");
 
+  if (me === undefined) {
+    return <Centered><Loader className="size-5 animate-spin" /></Centered>;
+  }
+  if (!isAdmin) return <Centered>Admins only.</Centered>;
+  if (!validId) return <Centered>Class not found</Centered>;
   if (detail === undefined || tz === undefined) {
-    return <div className="h-full flex items-center justify-center"><Loader className="size-5 animate-spin text-muted-foreground" /></div>;
+    return <Centered><Loader className="size-5 animate-spin" /></Centered>;
   }
 
   const { cohort, coverage, sessions } = detail;
