@@ -5,7 +5,8 @@ import { isLanguageCode } from "@/i18n/resources";
 
 export const runtime = "nodejs";
 
-const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+// Created per request: a module-level client throws at build time when OPENAI_API_KEY is unset (e.g. Vercel previews).
+const getClient = () => new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
 type Payload = {
   text?: unknown;
@@ -58,7 +59,7 @@ export async function POST(req: Request) {
         ? "You are a translation engine. Translate the user input into the target language specified by BCP-47 code. The input contains HTML. Preserve ALL tags, attributes, whitespace structure, and non-text tokens exactly. Only translate human-readable text content. Return ONLY the translated HTML, no explanations."
         : "You are a translation engine. Translate the user input into the target language specified by BCP-47 code. Return ONLY the translated text, no explanations.";
 
-    const completion = await client.chat.completions.create({
+    const completion = await getClient().chat.completions.create({
       model,
       temperature: 0,
       max_tokens: 1200,
