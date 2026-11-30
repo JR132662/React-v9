@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
-import { requireMembership, STAFF } from "./lib/roles";
+import { requireMembership, READ_ALL } from "./lib/roles";
 import { countActiveEnrollments } from "./cohorts";
 
 export const addStudent = mutation({
@@ -62,7 +62,7 @@ export const listRoster = query({
   handler: async (ctx, { cohortId }) => {
     const cohort = await ctx.db.get(cohortId);
     if (!cohort) throw new Error("Class not found");
-    await requireMembership(ctx, cohort.workspaceId, STAFF);
+    await requireMembership(ctx, cohort.workspaceId, READ_ALL);
     const rows = await ctx.db.query("enrollments").withIndex("by_cohort", (q) => q.eq("cohortId", cohortId)).take(200);
     const active = rows.filter((r) => r.status === "active");
     return await Promise.all(

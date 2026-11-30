@@ -6,6 +6,9 @@ import { auth } from "../auth";
 export const ROLES = ["admin", "instructor", "student", "auditor"] as const;
 export type Role = (typeof ROLES)[number];
 export const STAFF: readonly Role[] = ["admin", "instructor"];
+/** Roles that may read every class record. Auditors are read-only: mutations stay admin-only.
+ *  TODO(Plan 7): auditor access becomes a time-limited grant instead of a standing role. */
+export const READ_ALL: readonly Role[] = ["admin", "instructor", "auditor"];
 
 export const roleValidator = v.union(
   v.literal("admin"),
@@ -36,4 +39,8 @@ export async function requireMembership(
 
 export function isStaff(member: Doc<"members">): boolean {
   return STAFF.includes(member.role as Role);
+}
+
+export function canReadAll(member: Doc<"members">): boolean {
+  return READ_ALL.includes(member.role as Role);
 }

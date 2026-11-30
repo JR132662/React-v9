@@ -1,17 +1,17 @@
 import { v } from "convex/values";
 import { mutation, query, type QueryCtx } from "./_generated/server";
 import type { Doc, Id } from "./_generated/dataModel";
-import { requireMembership, isStaff } from "./lib/roles";
+import { requireMembership, canReadAll } from "./lib/roles";
 import { scheduleCoverage } from "./lib/curriculum";
 
 const DAY_MS = 86_400_000;
 
-/** Staff may see any class; students only classes they're actively enrolled in. */
+/** Admins, instructors and auditors may see any class; students only classes they're actively enrolled in. */
 export async function requireCohortAccess(ctx: QueryCtx, cohortId: Id<"cohorts">) {
   const cohort = await ctx.db.get(cohortId);
   if (!cohort) throw new Error("Class not found");
   const { userId, member } = await requireMembership(ctx, cohort.workspaceId);
-  if (!isStaff(member)) {
+  if (!canReadAll(member)) {
     const enrollment = await ctx.db
       .query("enrollments")
       .withIndex("by_cohort_user", (q) => q.eq("cohortId", cohortId).eq("userId", userId))
@@ -43,7 +43,7 @@ export const list = query({
   handler: async (ctx, { workspaceId }) => {
     const { userId, member } = await requireMembership(ctx, workspaceId);
     let cohorts: Doc<"cohorts">[];
-    if (isStaff(member)) {
+    if (canReadAll(member)) {
       cohorts = await ctx.db
         .query("cohorts")
         .withIndex("by_workspace_start", (q) => q.eq("workspaceId", workspaceId))

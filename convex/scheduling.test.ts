@@ -188,3 +188,16 @@ test("sessions must fall within the class dates", async () => {
   );
   await owner.as.mutation(api.sessions.create, lecture(4, 4, [1]));
 });
+
+test("auditors can read any class and its roster but can't change anything", async () => {
+  const { t, owner, s, workspaceId, cohortId, lecture } = await setup();
+  await owner.as.mutation(api.enrollments.addStudent, { cohortId, userId: s.userId });
+  const auditor = await makeUser(t, "Auditor");
+  await addMember(t, workspaceId, auditor.userId, "auditor");
+
+  expect((await auditor.as.query(api.cohorts.get, { cohortId })).cohort._id).toBe(cohortId);
+  expect(await auditor.as.query(api.enrollments.listRoster, { cohortId })).toHaveLength(1);
+  expect((await auditor.as.query(api.cohorts.list, { workspaceId })).map((c) => c._id)).toEqual([cohortId]);
+  await expect(auditor.as.mutation(api.sessions.create, lecture(0, 4, [1]))).rejects.toThrow(/Not authorized/);
+  await expect(auditor.as.mutation(api.enrollments.withdraw, { cohortId, userId: s.userId })).rejects.toThrow(/Not authorized/);
+});
