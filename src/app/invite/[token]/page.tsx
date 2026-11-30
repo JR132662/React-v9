@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useConvexAuth, useMutation, useQuery } from "convex/react";
+import { useAuthActions } from "@convex-dev/auth/react";
 import { ConvexError } from "convex/values";
 import { Loader, ShieldCheck } from "lucide-react";
 import { api } from "../../../../convex/_generated/api";
@@ -28,6 +29,7 @@ export default function InvitePage() {
   const preview = useQuery(api.invites.preview, { token });
   const { isAuthenticated, isLoading } = useConvexAuth();
   const accept = useMutation(api.invites.accept);
+  const { signOut } = useAuthActions();
   const [flow, setFlow] = React.useState<SignInFlow>("SignUp");
   const [error, setError] = React.useState<string | null>(null);
   const [pending, setPending] = React.useState(false);
@@ -82,6 +84,13 @@ export default function InvitePage() {
         <div className="space-y-3">
           <Button className="w-full" size="lg" onClick={onJoin} disabled={pending}>{pending ? "Joining…" : "Join my class"}</Button>
           {error ? <p className="text-sm text-destructive">{error}</p> : null}
+          <button
+            type="button"
+            className="block mx-auto text-sm text-muted-foreground underline-offset-4 hover:underline"
+            onClick={() => void signOut()}
+          >
+            Not you? Sign out
+          </button>
         </div>
       ) : flow === "SignUp" ? (
         <SignUpCard setState={setFlow} redirectTo={`/invite/${token}`} />
