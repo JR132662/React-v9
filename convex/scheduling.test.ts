@@ -32,7 +32,7 @@ test("admin schedules a lecture; coverage reflects it", async () => {
   const { owner, cohortId, lecture } = await setup();
   await owner.as.mutation(api.sessions.create, lecture(0, 8, [1, 2]));
 
-  const detail = await owner.as.query(api.cohorts.get, { cohortId });
+  const detail = (await owner.as.query(api.cohorts.get, { cohortId }))!;
   expect(detail.sessions).toHaveLength(1);
   expect(detail.sessions[0].instructorName).toBe("Emmanuel");
   expect(detail.coverage.lectureHours).toBe(8);
@@ -105,7 +105,7 @@ test("cancelled sessions drop out of coverage and schedules", async () => {
 
   await owner.as.mutation(api.sessions.cancel, { sessionId });
 
-  expect((await owner.as.query(api.cohorts.get, { cohortId })).coverage.lectureHours).toBe(0);
+  expect((await owner.as.query(api.cohorts.get, { cohortId }))!.coverage.lectureHours).toBe(0);
   expect(await s.as.query(api.sessions.listMyUpcoming, { workspaceId })).toHaveLength(0);
 });
 
@@ -169,13 +169,13 @@ test("an instructor with upcoming sessions can't be demoted until they're reassi
   await owner.as.mutation(api.sessions.create, lecture(1, 4, [2]));
 
   await expect(owner.as.mutation(api.members.updateRole, { workspaceId, userId: e.userId, role: "student" })).rejects.toThrow(
-    /Reassign or cancel this instructor's 2 upcoming sessions first/
+    /Reassign or cancel this instructor.s 2 upcoming sessions first/
   );
   await expect(owner.as.mutation(api.members.updateRole, { workspaceId, userId: e.userId, role: "auditor" })).rejects.toThrow(/upcoming/);
 
   await owner.as.mutation(api.sessions.cancel, { sessionId });
   await expect(owner.as.mutation(api.members.updateRole, { workspaceId, userId: e.userId, role: "student" })).rejects.toThrow(
-    /1 upcoming sessions/
+    /1 upcoming session first/
   );
 });
 
@@ -195,9 +195,15 @@ test("auditors can read any class and its roster but can't change anything", asy
   const auditor = await makeUser(t, "Auditor");
   await addMember(t, workspaceId, auditor.userId, "auditor");
 
-  expect((await auditor.as.query(api.cohorts.get, { cohortId })).cohort._id).toBe(cohortId);
+  expect((await auditor.as.query(api.cohorts.get, { cohortId }))!.cohort._id).toBe(cohortId);
   expect(await auditor.as.query(api.enrollments.listRoster, { cohortId })).toHaveLength(1);
   expect((await auditor.as.query(api.cohorts.list, { workspaceId })).map((c) => c._id)).toEqual([cohortId]);
   await expect(auditor.as.mutation(api.sessions.create, lecture(0, 4, [1]))).rejects.toThrow(/Not authorized/);
   await expect(auditor.as.mutation(api.enrollments.withdraw, { cohortId, userId: s.userId })).rejects.toThrow(/Not authorized/);
+});
+
+test("cohorts.get returns null for a class that no longer exists", async () => {
+  const { t, owner, cohortId } = await setup();
+  await t.run((ctx) => ctx.db.delete(cohortId));
+  expect(await owner.as.query(api.cohorts.get, { cohortId })).toBeNull();
 });

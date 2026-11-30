@@ -174,7 +174,8 @@ export const updateRole = mutation({
         .filter((q) => q.and(q.eq(q.field("workspaceId"), args.workspaceId), q.neq(q.field("status"), "cancelled")))
         .take(500);
       if (upcoming.length > 0) {
-        throw new Error(`Reassign or cancel this instructor's ${upcoming.length} upcoming sessions first`);
+        const n = upcoming.length;
+        throw new Error(`Reassign or cancel this instructor's ${n} upcoming session${n === 1 ? "" : "s"} first`);
       }
     }
 

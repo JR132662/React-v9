@@ -61,6 +61,8 @@ export const list = query({
 export const get = query({
   args: { cohortId: v.id("cohorts") },
   handler: async (ctx, { cohortId }) => {
+    // A well-formed id for a deleted or never-existing class: let the page say "not found".
+    if (!(await ctx.db.get(cohortId))) return null;
     const { cohort } = await requireCohortAccess(ctx, cohortId);
     const sessions = await ctx.db
       .query("sessions")

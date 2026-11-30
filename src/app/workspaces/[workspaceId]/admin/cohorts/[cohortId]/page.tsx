@@ -36,6 +36,7 @@ export default function CohortPage() {
     return <Centered><Loader className="size-5 animate-spin" /></Centered>;
   }
 
+  if (detail === null) return <Centered>Class not found</Centered>;
   const { cohort, coverage, sessions } = detail;
   return (
     <div className="h-full overflow-y-auto">
