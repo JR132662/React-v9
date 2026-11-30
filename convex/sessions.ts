@@ -4,6 +4,7 @@ import type { Doc, Id } from "./_generated/dataModel";
 import { requireMembership } from "./lib/roles";
 import { isModuleNumber, MIN_EXAM_HOURS } from "./lib/curriculum";
 import { instructorEligibility } from "./lib/eligibility";
+import { activeEnrollmentsInSchool } from "./cohorts";
 
 const HOUR_MS = 3_600_000;
 const MAX_SESSION_HOURS = 12;
@@ -130,11 +131,11 @@ export const listMyUpcoming = query({
       sessions = await ctx.db
         .query("sessions")
         .withIndex("by_instructor_start", (q) => q.eq("instructorUserId", userId).gt("startsAt", from))
+        .filter((q) => q.eq(q.field("workspaceId"), workspaceId))
         .take(UPCOMING_LIMIT);
     } else {
-      const enrollments = await ctx.db.query("enrollments").withIndex("by_user", (q) => q.eq("userId", userId)).take(20);
+      const enrollments = await activeEnrollmentsInSchool(ctx, userId, workspaceId);
       for (const e of enrollments) {
-        if (e.status !== "active" || e.workspaceId !== workspaceId) continue;
         const batch = await ctx.db
           .query("sessions")
           .withIndex("by_cohort_start", (q) => q.eq("cohortId", e.cohortId).gt("startsAt", from))

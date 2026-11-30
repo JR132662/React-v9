@@ -183,6 +183,7 @@ const schema = defineSchema({
   })
     .index("by_cohort", ["cohortId"])
     .index("by_user", ["userId"])
+    .index("by_user_workspace", ["userId", "workspaceId"])
     .index("by_cohort_user", ["cohortId", "userId"]),
 });
  

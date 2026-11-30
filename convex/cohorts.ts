@@ -29,6 +29,15 @@ export async function countActiveEnrollments(ctx: QueryCtx, cohortId: Id<"cohort
   return n;
 }
 
+/** The caller's active enrollments in one school (never another school's). */
+export async function activeEnrollmentsInSchool(ctx: QueryCtx, userId: Id<"users">, workspaceId: Id<"workspaces">) {
+  return await ctx.db
+    .query("enrollments")
+    .withIndex("by_user_workspace", (q) => q.eq("userId", userId).eq("workspaceId", workspaceId))
+    .filter((q) => q.eq(q.field("status"), "active"))
+    .take(100);
+}
+
 export const list = query({
   args: { workspaceId: v.id("workspaces") },
   handler: async (ctx, { workspaceId }) => {
@@ -41,8 +50,8 @@ export const list = query({
         .order("desc")
         .take(100);
     } else {
-      const mine = await ctx.db.query("enrollments").withIndex("by_user", (q) => q.eq("userId", userId)).take(20);
-      const docs = await Promise.all(mine.filter((e) => e.status === "active").map((e) => ctx.db.get(e.cohortId)));
+      const mine = await activeEnrollmentsInSchool(ctx, userId, workspaceId);
+      const docs = await Promise.all(mine.map((e) => ctx.db.get(e.cohortId)));
       cohorts = docs.filter((c): c is Doc<"cohorts"> => c !== null && c.workspaceId === workspaceId);
     }
     return await Promise.all(cohorts.map(async (c) => ({ ...c, enrolled: await countActiveEnrollments(ctx, c._id) })));

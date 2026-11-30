@@ -114,3 +114,51 @@ test("a demoted instructor can't be scheduled", async () => {
   await owner.as.mutation(api.members.updateRole, { workspaceId, userId: e.userId, role: "student" });
   await expect(owner.as.mutation(api.sessions.create, lecture(0, 4, [1]))).rejects.toThrow(/not an instructor/);
 });
+
+async function secondSchool(t: Awaited<ReturnType<typeof setup>>["t"], start: number) {
+  const owner2 = await makeUser(t, "Owner Two");
+  const { workspaceId: ws2 } = await makeSchool(t, owner2.userId, "Other School");
+  const { cohortId: cohort2 } = await owner2.as.mutation(api.cohorts.create, {
+    workspaceId: ws2, name: "Other Class", startDate: start, endDate: start + 5 * DAY, capacity: 40,
+  });
+  return { owner2, ws2, cohort2 };
+}
+
+test("an instructor in two schools sees only this school's sessions", async () => {
+  const { t, owner, e, workspaceId, start, lecture } = await setup();
+  await owner.as.mutation(api.sessions.create, lecture(0, 8, [1]));
+  const { owner2, ws2, cohort2 } = await secondSchool(t, start);
+  await addMember(t, ws2, e.userId, "student");
+  await owner2.as.mutation(api.instructors.upsertProfile, { workspaceId: ws2, userId: e.userId, ...license });
+  await owner2.as.mutation(api.sessions.create, {
+    workspaceId: ws2, cohortId: cohort2, kind: "lecture", startsAt: start + 2 * DAY, endsAt: start + 2 * DAY + 4 * H,
+    moduleNumbers: [2], instructorUserId: e.userId,
+  });
+
+  const mine = await e.as.query(api.sessions.listMyUpcoming, { workspaceId });
+  expect(mine).toHaveLength(1);
+  expect(mine[0].workspaceId).toBe(workspaceId);
+  expect(await e.as.query(api.sessions.listMyUpcoming, { workspaceId: ws2 })).toHaveLength(1);
+});
+
+test("a student in two schools sees only this school's classes and sessions", async () => {
+  const { t, owner, s, workspaceId, cohortId, start, lecture } = await setup();
+  await owner.as.mutation(api.sessions.create, lecture(0, 8, [1]));
+  const { owner2, ws2, cohort2 } = await secondSchool(t, start);
+  await addMember(t, ws2, s.userId, "student");
+  await owner2.as.mutation(api.enrollments.addStudent, { cohortId: cohort2, userId: s.userId });
+  // Enough enrollments elsewhere to push this school's one past any small fixed window.
+  for (let i = 0; i < 20; i++) {
+    const { cohortId: extra } = await owner2.as.mutation(api.cohorts.create, {
+      workspaceId: ws2, name: `Extra ${i}`, startDate: start, endDate: start + 5 * DAY, capacity: 40,
+    });
+    await owner2.as.mutation(api.enrollments.addStudent, { cohortId: extra, userId: s.userId });
+  }
+  await owner.as.mutation(api.enrollments.addStudent, { cohortId, userId: s.userId });
+
+  const classes = await s.as.query(api.cohorts.list, { workspaceId });
+  expect(classes.map((c) => c._id)).toEqual([cohortId]);
+  const sessions = await s.as.query(api.sessions.listMyUpcoming, { workspaceId });
+  expect(sessions).toHaveLength(1);
+  expect(sessions[0].cohortId).toBe(cohortId);
+});
