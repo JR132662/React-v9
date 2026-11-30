@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import type { GenericDataModel, GenericMutationCtx } from "convex/server";
 import { api } from "./_generated/api";
 import { makeTest, makeUser, makeSchool, addMember } from "./testing/fixtures.test-helpers";
@@ -60,4 +60,51 @@ test("replacing an ID deletes the old images", async () => {
   await s.as.mutation(api.onboarding.submitId, { workspaceId, idType: "us_passport", idImageId: oldId, selfieImageId: await image(t) });
   await s.as.mutation(api.onboarding.submitId, { workspaceId, idType: "us_passport", idImageId: await image(t), selfieImageId: await image(t) });
   expect(await t.run((ctx) => ctx.storage.getUrl(oldId))).toBeNull();
+});
+
+test("the ID photo and the selfie must be different files", async () => {
+  const { t, s, workspaceId } = await setup();
+  const same = await image(t);
+  await expect(
+    s.as.mutation(api.onboarding.submitId, { workspaceId, idType: "us_passport", idImageId: same, selfieImageId: same })
+  ).rejects.toThrow(/two different photos/);
+});
+
+test("a file already used by another student can't be reused", async () => {
+  const { t, s, workspaceId } = await setup();
+  const other = await makeUser(t, "Other Student");
+  await addMember(t, workspaceId, other.userId, "student");
+  const theirId = await image(t);
+  await other.as.mutation(api.onboarding.submitId, { workspaceId, idType: "us_passport", idImageId: theirId, selfieImageId: await image(t) });
+
+  await expect(
+    s.as.mutation(api.onboarding.submitId, { workspaceId, idType: "us_passport", idImageId: theirId, selfieImageId: await image(t) })
+  ).rejects.toThrow(/Upload a new photo/);
+  // Also when their ID file is offered as a selfie.
+  await expect(
+    s.as.mutation(api.onboarding.submitId, { workspaceId, idType: "us_passport", idImageId: await image(t), selfieImageId: theirId })
+  ).rejects.toThrow(/Upload a new photo/);
+});
+
+test("a student can resubmit their own files", async () => {
+  const { t, s, workspaceId } = await setup();
+  const a = await image(t);
+  const b = await image(t);
+  await s.as.mutation(api.onboarding.submitId, { workspaceId, idType: "us_passport", idImageId: a, selfieImageId: b });
+  await s.as.mutation(api.onboarding.submitId, { workspaceId, idType: "us_passport", idImageId: a, selfieImageId: b });
+});
+
+test("a file stored more than an hour ago is rejected", async () => {
+  const { t, s, workspaceId } = await setup();
+  const a = await image(t);
+  const b = await image(t);
+  vi.useFakeTimers({ toFake: ["Date"] });
+  try {
+    vi.setSystemTime(Date.now() + 61 * 60 * 1000);
+    await expect(
+      s.as.mutation(api.onboarding.submitId, { workspaceId, idType: "us_passport", idImageId: a, selfieImageId: b })
+    ).rejects.toThrow(/Upload a new photo/);
+  } finally {
+    vi.useRealTimers();
+  }
 });

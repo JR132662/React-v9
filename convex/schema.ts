@@ -233,7 +233,10 @@ const schema = defineSchema({
     rulesVersion: v.optional(v.string()),
     rulesAcceptedAt: v.optional(v.number()),
     updatedAt: v.number(),
-  }).index("by_workspace_user", ["workspaceId", "userId"]),
+  })
+    .index("by_workspace_user", ["workspaceId", "userId"])
+    .index("by_id_image", ["idImageId"])
+    .index("by_selfie_image", ["selfieImageId"]),
 });
  
 export default schema;

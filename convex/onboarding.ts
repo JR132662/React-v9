@@ -6,6 +6,7 @@ import { requireMembership } from "./lib/roles";
 import { onboardingSteps, normalizeUsPhone, RULES_VERSION } from "./lib/onboarding";
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+const MAX_UPLOAD_AGE_MS = 60 * 60 * 1000;
 
 const idTypeValidator = v.union(
   v.literal("fl_driver_license"),
@@ -102,10 +103,16 @@ export const submitId = mutation({
   },
   handler: async (ctx, { workspaceId, idType, idImageId, selfieImageId }) => {
     const { userId } = await requireStudent(ctx, workspaceId);
+    if (idImageId === selfieImageId) throw new ConvexError("Use two different photos for your ID and selfie");
     for (const id of [idImageId, selfieImageId]) {
       const meta = await ctx.db.system.get(id);
       if (!meta || !meta.contentType?.startsWith("image/")) throw new ConvexError("Upload a photo (image file)");
       if (meta.size > MAX_IMAGE_BYTES) throw new ConvexError("Each photo must be under 10 MB");
+      // Only freshly uploaded files may be attached, so old file IDs can't be replayed.
+      if (Date.now() - meta._creationTime > MAX_UPLOAD_AGE_MS) throw new ConvexError("Upload a new photo");
+      const usedAsId = await ctx.db.query("studentProfiles").withIndex("by_id_image", (q) => q.eq("idImageId", id)).collect();
+      const usedAsSelfie = await ctx.db.query("studentProfiles").withIndex("by_selfie_image", (q) => q.eq("selfieImageId", id)).collect();
+      if ([...usedAsId, ...usedAsSelfie].some((row) => row.userId !== userId)) throw new ConvexError("Upload a new photo");
     }
     const previous = await upsert(ctx, workspaceId, userId, { idType, idImageId, selfieImageId, idSubmittedAt: Date.now() });
     for (const old of [previous?.idImageId, previous?.selfieImageId]) {
