@@ -20,3 +20,9 @@ test("rejects malformed input", () => {
   expect(() => wallTimeToUtcMs("2027-1-15", "09:00", "America/New_York")).toThrow();
   expect(() => wallTimeToUtcMs("2027-01-15", "9am", "America/New_York")).toThrow();
 });
+
+test("rejects impossible calendar dates", () => {
+  expect(() => wallTimeToUtcMs("2027-02-31", "09:00", "America/New_York")).toThrow(/Invalid date or time/);
+  expect(() => wallTimeToUtcMs("2027-13-01", "09:00", "America/New_York")).toThrow(/Invalid date or time/);
+  expect(wallTimeToUtcMs("2028-02-29", "09:00", "America/New_York")).toBe(Date.UTC(2028, 1, 29, 14, 0));
+});

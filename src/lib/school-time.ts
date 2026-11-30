@@ -13,7 +13,10 @@ export function wallTimeToUtcMs(date: string, time: string, tz: string): number 
   const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
   const t = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(time);
   if (!d || !t) throw new Error("Invalid date or time");
-  return new TZDate(Number(d[1]), Number(d[2]) - 1, Number(d[3]), Number(t[1]), Number(t[2]), tz).getTime();
+  const zoned = new TZDate(Number(d[1]), Number(d[2]) - 1, Number(d[3]), Number(t[1]), Number(t[2]), tz);
+  // TZDate rolls impossible dates over (2027-02-31 becomes March 3); reject those instead.
+  if (Number.isNaN(zoned.getTime()) || format(zoned, "yyyy-MM-dd") !== date) throw new Error("Invalid date or time");
+  return zoned.getTime();
 }
 
 export function formatInZone(ms: number, tz: string, pattern = "EEE, MMM d · h:mm a"): string {

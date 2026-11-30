@@ -25,7 +25,7 @@ export const addStudent = mutation({
     if ((await countActiveEnrollments(ctx, cohortId)) >= cohort.capacity) throw new Error("This class is full");
 
     if (existing) {
-      await ctx.db.patch(existing._id, { status: "active" });
+      await ctx.db.patch(existing._id, { status: "active", source: "manual", createdAt: Date.now(), createdBy: adminId });
     } else {
       await ctx.db.insert("enrollments", {
         workspaceId: cohort.workspaceId,

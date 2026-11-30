@@ -90,6 +90,7 @@ export const create = mutation({
     const { userId } = await requireMembership(ctx, workspaceId, ["admin"]);
     const name = input.name.trim();
     if (!name) throw new Error("Class name is required");
+    if (!Number.isFinite(input.startDate) || !Number.isFinite(input.endDate)) throw new Error("Enter valid dates for the class");
     if (input.endDate < input.startDate) throw new Error("End date must be on or after the start date");
     if (input.endDate - input.startDate > 60 * DAY_MS) throw new Error("A class can run at most 60 days");
     if (!Number.isInteger(input.capacity) || input.capacity < 1 || input.capacity > 100) {

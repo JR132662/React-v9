@@ -12,8 +12,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { dateInputValue, formatInZone, wallTimeToUtcMs } from "@/lib/school-time";
 import { Field, selectClass } from "./field";
 
-type Editing = { userId: Id<"users"> | ""; diLicenseNumber: string; expires: string; notified: string; qualifications: string };
-const blank: Editing = { userId: "", diLicenseNumber: "", expires: "", notified: "", qualifications: "" };
+type Editing = { isNew: boolean; userId: Id<"users"> | ""; diLicenseNumber: string; expires: string; notified: string; qualifications: string };
+const blank: Editing = { isNew: true, userId: "", diLicenseNumber: "", expires: "", notified: "", qualifications: "" };
 
 export function InstructorsPanel({ workspaceId }: { workspaceId: Id<"workspaces"> }) {
   const instructors = useQuery(api.instructors.list, { workspaceId });
@@ -76,7 +76,7 @@ export function InstructorsPanel({ workspaceId }: { workspaceId: Id<"workspaces"
         <p className="text-sm text-muted-foreground">Loading…</p>
       ) : instructors.length === 0 ? (
         <p className="rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
-          No instructors yet. Have Emmanuel create an account and join the school, then add him here.
+          No instructors yet. Have your instructor create an account and join the school, then add them here.
         </p>
       ) : (
         <ul className="divide-y rounded-lg border">
@@ -103,6 +103,7 @@ export function InstructorsPanel({ workspaceId }: { workspaceId: Id<"workspaces"
                 size="sm"
                 onClick={() =>
                   openEditor({
+                    isNew: false,
                     userId: i.userId,
                     diLicenseNumber: i.profile.diLicenseNumber,
                     expires: dateInputValue(i.profile.diLicenseExpiresAt, tz),
@@ -131,6 +132,7 @@ export function InstructorsPanel({ workspaceId }: { workspaceId: Id<"workspaces"
                   className={selectClass}
                   value={editing.userId}
                   onChange={(e) => setEditing({ ...editing, userId: e.target.value as Id<"users"> })}
+                  disabled={!editing.isNew}
                   required
                 >
                   <option value="">Choose a school member…</option>

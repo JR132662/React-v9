@@ -64,8 +64,11 @@ export const updateSettings = mutation({
     if (!Number.isInteger(input.retakeMaxAttempts) || input.retakeMaxAttempts < 1 || input.retakeMaxAttempts > 5) {
       throw new Error("Exam attempts must be a whole number from 1 to 5");
     }
-    if (input.retakeWaitHours < 0 || input.retakeWaitHours > 24 * 30) {
-      throw new Error("Retake wait must be between 0 and 720 hours");
+    if (!Number.isInteger(input.retakeWaitHours) || input.retakeWaitHours < 0 || input.retakeWaitHours > 24 * 30) {
+      throw new Error("Retake wait must be a whole number from 0 to 720 hours");
+    }
+    if (input.dsLicenseExpiresAt !== undefined && !Number.isFinite(input.dsLicenseExpiresAt)) {
+      throw new Error("Enter a valid DS license expiry date");
     }
     const address = input.facilityAddress
       ? {
