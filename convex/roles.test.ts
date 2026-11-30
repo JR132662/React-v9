@@ -54,3 +54,32 @@ test("member list hides emails from students but shows them to staff", async () 
   expect(asStudent.every((m) => m.user.email === undefined)).toBe(true);
   expect(asAdmin.some((m) => m.user.email === "student@example.test")).toBe(true);
 });
+
+test("admins can't remove themselves or the school owner", async () => {
+  const t = makeTest();
+  const owner = await makeUser(t, "Owner");
+  const { workspaceId } = await makeSchool(t, owner.userId);
+  const a = await makeUser(t, "Second Admin");
+  await addMember(t, workspaceId, a.userId, "admin");
+
+  await expect(owner.as.mutation(api.members.removeMember, { workspaceId, userId: owner.userId })).rejects.toThrow(
+    /cannot remove yourself/
+  );
+  await expect(a.as.mutation(api.members.removeMember, { workspaceId, userId: owner.userId })).rejects.toThrow(/owner/);
+  expect((await owner.as.query(api.members.current, { workspaceId }))?.role).toBe("admin");
+});
+
+test("an admin can be demoted or removed while another admin remains", async () => {
+  const t = makeTest();
+  const owner = await makeUser(t, "Owner");
+  const { workspaceId } = await makeSchool(t, owner.userId);
+  const a = await makeUser(t, "Second Admin");
+  await addMember(t, workspaceId, a.userId, "admin");
+  const b = await makeUser(t, "Third Admin");
+  await addMember(t, workspaceId, b.userId, "admin");
+
+  await owner.as.mutation(api.members.updateRole, { workspaceId, userId: a.userId, role: "student" });
+  expect((await a.as.query(api.members.current, { workspaceId }))?.role).toBe("student");
+  await owner.as.mutation(api.members.removeMember, { workspaceId, userId: b.userId });
+  expect(await b.as.query(api.members.current, { workspaceId })).toBeNull();
+});

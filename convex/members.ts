@@ -2,7 +2,7 @@ import { mutation, query, QueryCtx } from "./_generated/server";
 import { v } from "convex/values";
 import { auth } from "./auth";
 import type { Doc, Id } from "./_generated/dataModel";
-import { roleValidator, isStaff } from "./lib/roles";
+import { roleValidator, isStaff, requireMembership } from "./lib/roles";
 
 const populateUser = async (
   ctx: QueryCtx,
@@ -81,33 +81,18 @@ export const current = query({
   },
 });
 
-const requireMember = async (ctx: any, workspaceId: any) => {
-  const userId = await auth.getUserId(ctx);
-  if (!userId) {
-    throw new Error("Not authenticated");
-  }
+const requireMember = (ctx: QueryCtx, workspaceId: Id<"workspaces">) => requireMembership(ctx, workspaceId);
+const requireAdmin = (ctx: QueryCtx, workspaceId: Id<"workspaces">) => requireMembership(ctx, workspaceId, ["admin"]);
 
-  const member = await ctx.db
+/** Throws if `target` is an admin and no other admin would remain. */
+async function assertNotLastAdmin(ctx: QueryCtx, workspaceId: Id<"workspaces">, target: Doc<"members">) {
+  if (target.role !== "admin") return;
+  const admins = await ctx.db
     .query("members")
-    .withIndex("by_workspace_id_user_id", (q: any) =>
-      q.eq("workspaceId", workspaceId).eq("userId", userId)
-    )
-    .unique();
-
-  if (!member) {
-    throw new Error("Not authorized");
-  }
-
-  return { userId, member };
-};
-
-const requireAdmin = async (ctx: any, workspaceId: any) => {
-  const { userId, member } = await requireMember(ctx, workspaceId);
-  if (member.role !== "admin") {
-    throw new Error("Not authorized");
-  }
-  return { userId, member };
-};
+    .withIndex("by_workspace_role", (q) => q.eq("workspaceId", workspaceId).eq("role", "admin"))
+    .take(2);
+  if (admins.length < 2) throw new Error("A school needs at least one admin");
+}
 
 export const listByWorkspace = query({
   args: { workspaceId: v.id("workspaces") },
@@ -177,6 +162,8 @@ export const updateRole = mutation({
       throw new Error("Member not found");
     }
 
+    if (args.role !== "admin") await assertNotLastAdmin(ctx, args.workspaceId, target);
+
     await ctx.db.patch(target._id, { role: args.role });
     return { success: true };
   },
@@ -188,7 +175,11 @@ export const removeMember = mutation({
     userId: v.id("users"),
   },
   handler: async (ctx, args) => {
-    await requireAdmin(ctx, args.workspaceId);
+    const { userId: callerId } = await requireAdmin(ctx, args.workspaceId);
+    if (callerId === args.userId) throw new Error("You cannot remove yourself");
+
+    const workspace = await ctx.db.get(args.workspaceId);
+    if (workspace?.userId === args.userId) throw new Error("You cannot remove the school owner");
 
     const target = await ctx.db
       .query("members")
@@ -200,6 +191,8 @@ export const removeMember = mutation({
     if (!target) {
       throw new Error("Member not found");
     }
+
+    await assertNotLastAdmin(ctx, args.workspaceId, target);
 
     await ctx.db.delete(target._id);
     return { success: true };
