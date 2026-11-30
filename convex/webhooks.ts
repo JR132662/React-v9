@@ -7,6 +7,8 @@ import { parseEnrollment } from "./lib/enrollmentPayload";
 import { issueAndSend } from "./invites";
 import { seatsTaken } from "./cohorts";
 
+const MIN_SECRET_LENGTH = 32;
+
 function json(body: unknown, status: number, extra: Record<string, string> = {}) {
   return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", ...extra } });
 }
@@ -41,7 +43,7 @@ export const openCohorts = internalQuery({
 
 export const enrollmentWebhook = httpAction(async (ctx, req) => {
   const secret = process.env.ENROLLMENT_WEBHOOK_SECRET;
-  if (!secret) return json({ error: "Enrollment webhook is not configured" }, 503);
+  if (!secret || secret.length < MIN_SECRET_LENGTH) return json({ error: "Enrollment webhook is not configured" }, 503);
 
   // Verify the signature over the raw body before parsing anything.
   const body = await req.text();

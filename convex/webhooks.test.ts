@@ -82,3 +82,11 @@ test("public class list shows upcoming classes with seats left", async () => {
   const list = (await res.json()) as Array<{ id: string; seatsLeft: number }>;
   expect(list).toEqual([expect.objectContaining({ id: cohortId, seatsLeft: 1 })]);
 });
+
+test("a webhook secret shorter than 32 characters counts as not configured", async () => {
+  const { t, cohortId } = await setup();
+  vi.stubEnv("ENROLLMENT_WEBHOOK_SECRET", "short-secret");
+  const res = await post(t, { orderId: "ORD-S", cohortId, email: "s@example.test", name: "Stu Dent" }, { secret: "short-secret" });
+  expect(res.status).toBe(503);
+  expect(await res.json()).toMatchObject({ error: "Enrollment webhook is not configured" });
+});
