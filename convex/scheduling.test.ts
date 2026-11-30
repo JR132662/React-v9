@@ -178,3 +178,13 @@ test("an instructor with upcoming sessions can't be demoted until they're reassi
     /1 upcoming sessions/
   );
 });
+
+test("sessions must fall within the class dates", async () => {
+  const { owner, lecture } = await setup();
+  await expect(owner.as.mutation(api.sessions.create, lecture(-1, 4, [1]))).rejects.toThrow(/within the class dates/);
+  await expect(owner.as.mutation(api.sessions.create, lecture(5, 4, [1]))).rejects.toThrow(/within the class dates/);
+  await expect(owner.as.mutation(api.sessions.create, { ...lecture(4, 4, [1]), endsAt: lecture(5, 4, [1]).startsAt + H })).rejects.toThrow(
+    /within the class dates/
+  );
+  await owner.as.mutation(api.sessions.create, lecture(4, 4, [1]));
+});

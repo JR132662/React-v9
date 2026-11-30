@@ -50,6 +50,9 @@ export const create = mutation({
     if (cohort.status === "cancelled" || cohort.status === "completed") throw new Error("This class is closed");
 
     if (args.endsAt <= args.startsAt) throw new Error("A session must end after it starts");
+    if (args.startsAt < cohort.startDate || args.endsAt > cohort.endDate) {
+      throw new Error("Sessions must fall within the class dates");
+    }
     const hours = (args.endsAt - args.startsAt) / HOUR_MS;
     if (hours > MAX_SESSION_HOURS) throw new Error(`A session can be at most ${MAX_SESSION_HOURS} hours`);
 
