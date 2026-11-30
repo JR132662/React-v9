@@ -17,6 +17,8 @@ After pushing a deployment that adds thread counters (Plan 1), run once per depl
 `npx convex run migrations:backfillThreadCounters`
 (Dev was backfilled on 2026-11-28.)
 
+Plan 2A role migration (production only, before deploying Plan 2A's final schema): deploy commit 50ca565, run `npx convex run migrations:memberRoleToStudent`, then deploy the current code. (Dev was migrated on 2026-11-28.)
+
 ## Docs
 - Design spec: `docs/superpowers/specs/2026-11-28-sunshine-security-school-design.md`
 - Plans: `docs/superpowers/plans/`
