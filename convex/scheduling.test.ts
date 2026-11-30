@@ -162,3 +162,19 @@ test("a student in two schools sees only this school's classes and sessions", as
   expect(sessions).toHaveLength(1);
   expect(sessions[0].cohortId).toBe(cohortId);
 });
+
+test("an instructor with upcoming sessions can't be demoted until they're reassigned or cancelled", async () => {
+  const { owner, e, workspaceId, lecture } = await setup();
+  const { sessionId } = await owner.as.mutation(api.sessions.create, lecture(0, 4, [1]));
+  await owner.as.mutation(api.sessions.create, lecture(1, 4, [2]));
+
+  await expect(owner.as.mutation(api.members.updateRole, { workspaceId, userId: e.userId, role: "student" })).rejects.toThrow(
+    /Reassign or cancel this instructor's 2 upcoming sessions first/
+  );
+  await expect(owner.as.mutation(api.members.updateRole, { workspaceId, userId: e.userId, role: "auditor" })).rejects.toThrow(/upcoming/);
+
+  await owner.as.mutation(api.sessions.cancel, { sessionId });
+  await expect(owner.as.mutation(api.members.updateRole, { workspaceId, userId: e.userId, role: "student" })).rejects.toThrow(
+    /1 upcoming sessions/
+  );
+});

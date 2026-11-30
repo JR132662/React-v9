@@ -164,6 +164,20 @@ export const updateRole = mutation({
 
     if (args.role !== "admin") await assertNotLastAdmin(ctx, args.workspaceId, target);
 
+    const teaches = target.role === "instructor" || target.role === "admin";
+    const willTeach = args.role === "instructor" || args.role === "admin";
+    if (teaches && !willTeach) {
+      const now = Date.now();
+      const upcoming = await ctx.db
+        .query("sessions")
+        .withIndex("by_instructor_start", (q) => q.eq("instructorUserId", args.userId).gt("startsAt", now))
+        .filter((q) => q.and(q.eq(q.field("workspaceId"), args.workspaceId), q.neq(q.field("status"), "cancelled")))
+        .take(500);
+      if (upcoming.length > 0) {
+        throw new Error(`Reassign or cancel this instructor's ${upcoming.length} upcoming sessions first`);
+      }
+    }
+
     await ctx.db.patch(target._id, { role: args.role });
     return { success: true };
   },
