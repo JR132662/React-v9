@@ -119,3 +119,15 @@ test("resending an expired invite cannot overbook a class whose seat was taken m
 
   await expect(owner.as.action(api.invites.resend, { inviteId: stale._id })).rejects.toThrow(/full/);
 });
+
+test("an invite can't be accepted into a cancelled or completed class", async () => {
+  const { t, owner, cohortId } = await setup();
+  const { link } = await owner.as.action(api.invites.createManual, { cohortId, email: "stu.dent@example.test", name: "Stu Dent" });
+  const stu = await makeUser(t, "Stu Dent");
+
+  await owner.as.mutation(api.cohorts.setStatus, { cohortId, status: "cancelled" });
+  await expect(stu.as.mutation(api.invites.accept, { token: tokenOf(link) })).rejects.toThrow(/no longer open/);
+
+  await owner.as.mutation(api.cohorts.setStatus, { cohortId, status: "completed" });
+  await expect(stu.as.mutation(api.invites.accept, { token: tokenOf(link) })).rejects.toThrow(/no longer open/);
+});

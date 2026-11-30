@@ -250,6 +250,10 @@ export const accept = mutation({
     if (!invite || invite.status === "revoked") throw new ConvexError("This invite link is not valid");
     if (invite.status === "accepted") throw new ConvexError("This invite has already been used");
     if (invite.expiresAt <= Date.now()) throw new ConvexError("This invite has expired. Ask the school to resend it.");
+    const cohort = await ctx.db.get(invite.cohortId);
+    if (!cohort || cohort.status === "cancelled" || cohort.status === "completed") {
+      throw new ConvexError("This class is no longer open. Contact the school.");
+    }
 
     const user = await ctx.db.get(userId);
     if ((user?.email ?? "").toLowerCase() !== invite.email) {
