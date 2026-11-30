@@ -7,8 +7,8 @@ import type { NextResponse } from "next/server";
 
 // Public routes: auth pages and join-by-code pages.
 // - /auth, /auth/... should be public
-// - /join/<dynamic> should be public
-const isPublicPage = createRouteMatcher([/^\/auth(\/.*)?$/, /^\/join(\/.*)?$/]);
+// - /join/<dynamic> and /invite/<token> should be public
+const isPublicPage = createRouteMatcher([/^\/auth(\/.*)?$/, /^\/join(\/.*)?$/, /^\/invite(\/.*)?$/]);
 
 // Auth pages specifically. We only redirect authenticated users away from these,
 // not from other public pages like /join/*.

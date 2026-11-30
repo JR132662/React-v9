@@ -12,9 +12,10 @@ import { Eye, EyeOff, TriangleAlert } from "lucide-react";
 
 interface SignInCardProps {
     setState: (state: SignInFlow ) => void
+    redirectTo?: string
 }
 
-export const SignInCard = ({ setState}: SignInCardProps) => {
+export const SignInCard = ({ setState, redirectTo }: SignInCardProps) => {
     const [email, setEmail] = useState("")
     const [password, setPassword] = useState("")
     const [showPassword, setShowPassword] = useState(false)
@@ -24,7 +25,7 @@ export const SignInCard = ({ setState}: SignInCardProps) => {
 
     const handleProviderSignIn = (value: "github"| "google") => {
         setPending(true);
-        signIn(value)
+        signIn(value, redirectTo ? { redirectTo } : undefined)
         .finally(() => setPending(false));
     }
 
