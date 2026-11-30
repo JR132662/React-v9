@@ -179,6 +179,30 @@ test("an instructor with upcoming sessions can't be demoted until they're reassi
   );
 });
 
+test("an instructor with upcoming sessions can't be removed from the school", async () => {
+  const { owner, e, workspaceId, lecture } = await setup();
+  await owner.as.mutation(api.sessions.create, lecture(0, 4, [1]));
+
+  await expect(owner.as.mutation(api.members.removeMember, { workspaceId, userId: e.userId })).rejects.toThrow(
+    /1 upcoming session first/
+  );
+});
+
+test("a session already in progress also blocks demotion", async () => {
+  const { t, owner, e, workspaceId, cohortId } = await setup();
+  const now = Date.now();
+  await t.run((ctx) =>
+    ctx.db.insert("sessions", {
+      workspaceId, cohortId, kind: "lecture", startsAt: now - H, endsAt: now + H,
+      moduleNumbers: [1], instructorUserId: e.userId, status: "scheduled", createdBy: owner.userId, createdAt: now,
+    })
+  );
+
+  await expect(owner.as.mutation(api.members.updateRole, { workspaceId, userId: e.userId, role: "student" })).rejects.toThrow(
+    /1 upcoming session first/
+  );
+});
+
 test("sessions must fall within the class dates", async () => {
   const { owner, lecture } = await setup();
   await expect(owner.as.mutation(api.sessions.create, lecture(-1, 4, [1]))).rejects.toThrow(/within the class dates/);

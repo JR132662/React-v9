@@ -94,6 +94,29 @@ async function assertNotLastAdmin(ctx: QueryCtx, workspaceId: Id<"workspaces">, 
   if (admins.length < 2) throw new Error("A school needs at least one admin");
 }
 
+/** Sessions are capped at 12 hours, so anything starting within the last 12 hours may still be running. */
+const MAX_SESSION_MS = 12 * 60 * 60 * 1000;
+
+/** Throws if `userId` teaches any non-cancelled session in this school that hasn't ended yet. */
+async function assertNoUpcomingTeaching(ctx: QueryCtx, workspaceId: Id<"workspaces">, userId: Id<"users">) {
+  const now = Date.now();
+  const upcoming = await ctx.db
+    .query("sessions")
+    .withIndex("by_instructor_start", (q) => q.eq("instructorUserId", userId).gt("startsAt", now - MAX_SESSION_MS))
+    .filter((q) =>
+      q.and(
+        q.eq(q.field("workspaceId"), workspaceId),
+        q.neq(q.field("status"), "cancelled"),
+        q.gt(q.field("endsAt"), now)
+      )
+    )
+    .take(500);
+  if (upcoming.length > 0) {
+    const n = upcoming.length;
+    throw new Error(`Reassign or cancel this instructor's ${n} upcoming session${n === 1 ? "" : "s"} first`);
+  }
+}
+
 export const listByWorkspace = query({
   args: { workspaceId: v.id("workspaces") },
   handler: async (ctx, args) => {
@@ -166,18 +189,7 @@ export const updateRole = mutation({
 
     const teaches = target.role === "instructor" || target.role === "admin";
     const willTeach = args.role === "instructor" || args.role === "admin";
-    if (teaches && !willTeach) {
-      const now = Date.now();
-      const upcoming = await ctx.db
-        .query("sessions")
-        .withIndex("by_instructor_start", (q) => q.eq("instructorUserId", args.userId).gt("startsAt", now))
-        .filter((q) => q.and(q.eq(q.field("workspaceId"), args.workspaceId), q.neq(q.field("status"), "cancelled")))
-        .take(500);
-      if (upcoming.length > 0) {
-        const n = upcoming.length;
-        throw new Error(`Reassign or cancel this instructor's ${n} upcoming session${n === 1 ? "" : "s"} first`);
-      }
-    }
+    if (teaches && !willTeach) await assertNoUpcomingTeaching(ctx, args.workspaceId, args.userId);
 
     await ctx.db.patch(target._id, { role: args.role });
     return { success: true };
@@ -208,6 +220,7 @@ export const removeMember = mutation({
     }
 
     await assertNotLastAdmin(ctx, args.workspaceId, target);
+    await assertNoUpcomingTeaching(ctx, args.workspaceId, args.userId);
 
     await ctx.db.delete(target._id);
     return { success: true };
