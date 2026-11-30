@@ -208,6 +208,32 @@ const schema = defineSchema({
     .index("by_token_hash", ["tokenHash"])
     .index("by_order", ["externalOrderId"])
     .index("by_cohort", ["cohortId"]),
+
+  studentProfiles: defineTable({
+    workspaceId: v.id("workspaces"),
+    userId: v.id("users"),
+    legalName: v.optional(v.string()),
+    phone: v.optional(v.string()),
+    idType: v.optional(
+      v.union(
+        v.literal("fl_driver_license"),
+        v.literal("fl_id_card"),
+        v.literal("other_state_driver_license"),
+        v.literal("other_state_id_card"),
+        v.literal("us_passport"),
+        v.literal("us_passport_card"),
+        v.literal("military_id"),
+        v.literal("permanent_resident_card")
+      )
+    ),
+    idImageId: v.optional(v.id("_storage")), // private; never returned to the student
+    selfieImageId: v.optional(v.id("_storage")), // private; never returned to the student
+    idSubmittedAt: v.optional(v.number()),
+    deviceCheckedAt: v.optional(v.number()),
+    rulesVersion: v.optional(v.string()),
+    rulesAcceptedAt: v.optional(v.number()),
+    updatedAt: v.number(),
+  }).index("by_workspace_user", ["workspaceId", "userId"]),
 });
  
 export default schema;

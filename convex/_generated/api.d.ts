@@ -28,6 +28,7 @@ import type * as members from "../members.js";
 import type * as messages from "../messages.js";
 import type * as migrations from "../migrations.js";
 import type * as notifications from "../notifications.js";
+import type * as onboarding from "../onboarding.js";
 import type * as school from "../school.js";
 import type * as search from "../search.js";
 import type * as sessions from "../sessions.js";
@@ -63,6 +64,7 @@ declare const fullApi: ApiFromModules<{
   messages: typeof messages;
   migrations: typeof migrations;
   notifications: typeof notifications;
+  onboarding: typeof onboarding;
   school: typeof school;
   search: typeof search;
   sessions: typeof sessions;
